@@ -24,6 +24,7 @@ function AppContent() {
   const [showCommands, setShowCommands] = useState(false)
   const [showElements, setShowElements] = useState(false)
   const [elements, setElements] = useState<CustomElement[]>([])
+  const [editorContent, setEditorContent] = useState('')
   const [llmConfig, setLlmConfigState] = useState<LLMConfig>({
     provider: 'ollama',
     baseUrl: 'http://localhost:11434/v1',
@@ -76,6 +77,7 @@ function AppContent() {
 
   const handleEditorUpdate = useCallback(
     (html: string) => {
+      setEditorContent(html)
       if (currentDocument) {
         save(currentDocument.id, html)
       }
@@ -191,6 +193,7 @@ function AppContent() {
             {showTimeline && (
               <VersionTimeline
                 documentId={currentDocument.id}
+                currentContent={editorContent}
                 onClose={() => setShowTimeline(false)}
               />
             )}

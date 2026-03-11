@@ -41,7 +41,10 @@ export function registerCommandHandlers(): void {
     async (_event, trigger: string, context: CommandContext) => {
       // Handle built-in commands
       if (trigger === 'generate') {
-        return { type: 'ui', component: 'GenerationDialog', props: {} }
+        return { type: 'ui', component: 'InlineGeneration', props: {} }
+      }
+      if (trigger === 'insert') {
+        return { type: 'ui', component: 'ElementGallery', props: {} }
       }
 
       const cmd = getCommand(trigger)

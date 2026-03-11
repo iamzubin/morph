@@ -4,10 +4,11 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { SlashCommandPalette } from './components/SlashCommandPalette'
 import { VersionTimeline } from './VersionTimeline'
-import { GenerationDialog } from '../elements/generator/GenerationDialog'
+import { InlineGeneration } from '../elements/generator/InlineGeneration'
+import { ElementGallery } from '../elements/gallery/ElementGallery'
 import { useCommandStore } from '../../stores/commandStore'
 import { useVersionStore } from '../../stores/versionStore'
-import type { Command, CommandContext, CommandResult } from '../../../shared/types'
+import type { Command, CommandContext, CommandResult, ElementType } from '../../../shared/types'
 
 interface EditorProps {
   content?: string
@@ -20,7 +21,8 @@ interface EditorProps {
 export function Editor({ content, onUpdate, editable = true, documentId, blockId }: EditorProps) {
   const [showSlashPalette, setShowSlashPaletteState] = useState(false)
   const [showVersionTimeline, setShowVersionTimeline] = useState(false)
-  const [showGenerationDialog, setShowGenerationDialog] = useState(false)
+  const [showInlineGeneration, setShowInlineGeneration] = useState(false)
+  const [showElementGallery, setShowElementGallery] = useState(false)
   const [slashQuery, setSlashQueryState] = useState('')
   const [palettePosition, setPalettePosition] = useState({ x: 0, y: 0 })
   const { executeCommand } = useCommandStore()
@@ -82,8 +84,10 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         editor.chain().focus().insertContent(result.content).run()
       } else if (result.type === 'ui') {
         // Handle UI components
-        if (result.component === 'GenerationDialog') {
-          setShowGenerationDialog(true)
+        if (result.component === 'InlineGeneration') {
+          setShowInlineGeneration(true)
+        } else if (result.component === 'ElementGallery') {
+          setShowElementGallery(true)
         } else {
           editor.chain().focus().insertContent(`[UI: ${result.component}]`).run()
         }
@@ -125,11 +129,14 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
           console.log('[Editor] Slash detected, checking position...')
           const { state } = view
           const pos = state.selection.from
-          const textBefore = state.doc.textBetween(0, pos)
           
-          // Check if we're at word start or beginning
+          // Get text around cursor to check if we can trigger slash command
+          const $pos = state.doc.resolve(pos)
+          const textBefore = $pos.parent.textBetween(0, $pos.parentOffset)
+          
+          // Allow slash if it's the first char or after a space
           const charBefore = textBefore.slice(-1)
-          if (charBefore === ' ' || charBefore === '' || charBefore === '\n') {
+          if (textBefore.length === 0 || charBefore === ' ' || charBefore === '\n') {
             slashStartRef.current = pos + 1
             
             // Calculate position for palette
@@ -191,6 +198,23 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
     }
   }, [editor])
 
+  const handleGenerate = async (prompt: string) => {
+    if (!documentId) return
+    
+    try {
+      const response = await window.api.generateElement(prompt, 'custom')
+      if (response.success && response.result) {
+        await window.api.createCustomElement({
+          element_type_id: 'custom',
+          document_id: documentId,
+          properties: response.result
+        })
+      }
+    } catch (err) {
+      console.error('Generation failed:', err)
+    }
+  }
+
   return (
     <div className="flex-1 flex flex-col relative">
       <div className="flex-1 overflow-y-auto flex">
@@ -212,9 +236,15 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         onClose={() => setShowSlashPalette(false)}
         position={palettePosition}
       />
-      {showGenerationDialog && (
-        <GenerationDialog
-          onClose={() => setShowGenerationDialog(false)}
+      <InlineGeneration
+        isOpen={showInlineGeneration}
+        onClose={() => setShowInlineGeneration(false)}
+        onGenerate={handleGenerate}
+        position={palettePosition}
+      />
+      {showElementGallery && (
+        <ElementGallery
+          onClose={() => setShowElementGallery(false)}
           documentId={documentId}
         />
       )}

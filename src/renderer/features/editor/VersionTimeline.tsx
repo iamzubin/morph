@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useVersionStore } from '../../stores/versionStore'
 
 interface VersionTimelineProps {
   documentId: string
+  currentContent?: string
   onRestore?: (content: string) => void
   onClose?: () => void
 }
@@ -20,15 +21,31 @@ function formatDate(timestamp: number): string {
   return date.toLocaleDateString()
 }
 
-export function VersionTimeline({ documentId, onRestore, onClose }: VersionTimelineProps) {
-  const { versions, isLoading, loadVersions, restoreVersion, deleteVersion, setIsOpen } = useVersionStore()
+export function VersionTimeline({ documentId, currentContent, onRestore, onClose }: VersionTimelineProps) {
+  const { versions, isLoading, loadVersions, restoreVersion, deleteVersion, createVersion, setIsOpen } = useVersionStore()
   const [restoringId, setRestoringId] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     if (documentId) {
       loadVersions(documentId)
     }
   }, [documentId, loadVersions])
+
+  const handleSaveNow = useCallback(async () => {
+    if (!currentContent || currentContent.length < 10) {
+      alert('Not enough content to save a version')
+      return
+    }
+    setIsSaving(true)
+    try {
+      await createVersion(documentId, 'Manual snapshot', currentContent)
+    } catch (err) {
+      console.error('Failed to save version:', err)
+    } finally {
+      setIsSaving(false)
+    }
+  }, [documentId, currentContent, createVersion])
 
   const handleRestore = async (versionId: string) => {
     setRestoringId(versionId)
@@ -69,6 +86,14 @@ export function VersionTimeline({ documentId, onRestore, onClose }: VersionTimel
       </div>
 
       <div className="flex-1 overflow-y-auto p-2">
+        <button
+          onClick={handleSaveNow}
+          disabled={isSaving}
+          className="w-full mb-3 px-3 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-600 text-white text-sm rounded transition-colors"
+        >
+          {isSaving ? 'Saving...' : 'Save Version Now'}
+        </button>
+        
         {isLoading ? (
           <div className="p-4 text-sm text-neutral-500">Loading versions...</div>
         ) : versions.length === 0 ? (
