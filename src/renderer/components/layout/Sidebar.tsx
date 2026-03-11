@@ -2,9 +2,10 @@ import { ReactNode } from 'react'
 
 interface SidebarProps {
   children?: ReactNode
+  footer?: ReactNode
 }
 
-export function Sidebar({ children }: SidebarProps) {
+export function Sidebar({ children, footer }: SidebarProps) {
   return (
     <aside className="w-64 h-screen flex flex-col border-r border-neutral-700 bg-neutral-900">
       <div className="p-4 border-b border-neutral-700">
@@ -13,6 +14,11 @@ export function Sidebar({ children }: SidebarProps) {
       <div className="flex-1 overflow-y-auto">
         {children}
       </div>
+      {footer && (
+        <div className="border-t border-neutral-700">
+          {footer}
+        </div>
+      )}
     </aside>
   )
 }
