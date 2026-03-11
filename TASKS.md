@@ -18,7 +18,7 @@ Each task is designed to be completed independently in its own git worktree. See
 
 ## Phase 1: Project Setup (Tasks 1-6)
 
-### Task 1: Create Project Folder Structure
+### Task 1: Create Project Folder Structure [DONE]
 **Dependencies**: None  
 **Creates**: Directory structure
 
@@ -61,7 +61,7 @@ morph/
 
 ---
 
-### Task 2: Initialize package.json
+### Task 2: Initialize package.json [DONE]
 **Dependencies**: Task 1  
 **Creates**: `package.json`
 
@@ -109,7 +109,7 @@ Initialize npm project with all dependencies. No native modules — everything i
 
 ---
 
-### Task 3: Configure TypeScript
+### Task 3: Configure TypeScript [DONE]
 **Dependencies**: Task 2  
 **Creates**: `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`
 
@@ -123,7 +123,7 @@ Create TypeScript configurations for each process.
 
 ---
 
-### Task 4: Vite Config (electron-vite)
+### Task 4: Vite Config (electron-vite) [DONE]
 **Dependencies**: Task 3  
 **Creates**: `electron.vite.config.ts`
 
@@ -141,7 +141,7 @@ Configure electron-vite for all three processes (main, preload, renderer) in a s
 
 ---
 
-### Task 5: HTML Template
+### Task 5: HTML Template [DONE]
 **Dependencies**: Task 4  
 **Creates**: `src/renderer/index.html`
 
@@ -160,7 +160,7 @@ Create HTML entry template for the renderer process.
 
 ---
 
-### Task 6: Main Process Entry Point
+### Task 6: Main Process Entry Point [DONE]
 **Dependencies**: Tasks 4-5  
 **Creates**: `src/main/index.ts`
 
@@ -182,7 +182,7 @@ Create the Electron main process entry point.
 
 ## Phase 2: Database Layer (Tasks 7-14)
 
-### Task 7: Database Connection Module
+### Task 7: Database Connection Module [DONE]
 **Dependencies**: Task 6  
 **Creates**: `src/main/database/connection.ts`
 
@@ -203,7 +203,7 @@ Set up sql.js (WASM-based SQLite) connection.
 
 ---
 
-### Task 8: Migration - Documents Table
+### Task 8: Migration - Documents Table [DONE]
 **Dependencies**: Task 7  
 **Creates**: `src/main/database/migrations/001_create_documents.sql`
 
@@ -223,7 +223,7 @@ CREATE INDEX IF NOT EXISTS idx_documents_updated ON documents(updated_at DESC);
 
 ---
 
-### Task 9: Migration - Blocks Table
+### Task 9: Migration - Blocks Table [DONE]
 **Dependencies**: Task 8  
 **Creates**: `src/main/database/migrations/002_create_blocks.sql`
 
@@ -250,7 +250,7 @@ Note: sql.js stores JSON as TEXT. Parse/stringify in the model layer.
 
 ---
 
-### Task 10: Migration - User Commands + Settings Tables
+### Task 10: Migration - User Commands + Settings Tables [DONE]
 **Dependencies**: Task 9  
 **Creates**: `src/main/database/migrations/003_create_user_commands.sql`, `src/main/database/migrations/004_create_settings.sql`
 
@@ -281,7 +281,7 @@ CREATE TABLE IF NOT EXISTS settings (
 
 ---
 
-### Task 11: Document Model
+### Task 11: Document Model [DONE]
 **Dependencies**: Tasks 8-10  
 **Creates**: `src/main/models/document.ts`
 
@@ -303,7 +303,7 @@ Note: sql.js uses `db.run()` for writes and `db.exec()` / `db.prepare()` for rea
 
 ---
 
-### Task 12: Block Model
+### Task 12: Block Model [DONE]
 **Dependencies**: Task 11  
 **Creates**: `src/main/models/block.ts`
 
@@ -322,7 +322,7 @@ Implement Block CRUD operations.
 
 ---
 
-### Task 13: UserCommand Model
+### Task 13: UserCommand Model [DONE]
 **Dependencies**: Task 12  
 **Creates**: `src/main/models/user-command.ts`
 
@@ -343,7 +343,7 @@ Implement UserCommand CRUD + search.
 
 ---
 
-### Task 14: Shared TypeScript Types
+### Task 14: Shared TypeScript Types [DONE]
 **Dependencies**: None (can be done in parallel with Tasks 7-13)  
 **Creates**: `src/shared/types.ts`
 
@@ -362,7 +362,7 @@ See SPECIFICATION.md Section 5.3 for full type definitions.
 
 ## Phase 3: Document IPC (Tasks 15-20)
 
-### Task 15: IPC Handler - get-document
+### Task 15: IPC Handler - get-document [DONE]
 **Dependencies**: Tasks 11, 12, 14  
 **Creates**: `src/main/ipc/documents.ts` (partial)
 
@@ -381,7 +381,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ---
 
-### Task 16: IPC Handler - get-all-documents
+### Task 16: IPC Handler - get-all-documents [DONE]
 **Dependencies**: Task 15  
 **Modifies**: `src/main/ipc/documents.ts`
 
@@ -390,7 +390,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ---
 
-### Task 17: IPC Handler - create-document
+### Task 17: IPC Handler - create-document [DONE]
 **Dependencies**: Task 16  
 **Modifies**: `src/main/ipc/documents.ts`
 
@@ -400,7 +400,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ---
 
-### Task 18: IPC Handler - update-document
+### Task 18: IPC Handler - update-document [DONE]
 **Dependencies**: Task 17  
 **Modifies**: `src/main/ipc/documents.ts`
 
@@ -410,7 +410,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ---
 
-### Task 19: IPC Handler - delete-document
+### Task 19: IPC Handler - delete-document [DONE]
 **Dependencies**: Task 18  
 **Modifies**: `src/main/ipc/documents.ts`
 
@@ -419,7 +419,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ---
 
-### Task 20: IPC Handler - save-blocks
+### Task 20: IPC Handler - save-blocks [DONE]
 **Dependencies**: Task 19  
 **Modifies**: `src/main/ipc/documents.ts`
 
@@ -431,7 +431,7 @@ ipcMain.handle('get-document', async (_event, id: string) => {
 
 ## Phase 4: Command System (Tasks 21-28)
 
-### Task 21: VM Sandbox Class
+### Task 21: VM Sandbox Class [DONE]
 **Dependencies**: Task 14  
 **Creates**: `src/main/commands/sandbox.ts`
 
@@ -451,7 +451,7 @@ Create the `CommandSandbox` class using Node.js `vm` module.
 
 ---
 
-### Task 22: Inject Context into Sandbox
+### Task 22: Inject Context into Sandbox [DONE]
 **Dependencies**: Task 21  
 **Modifies**: `src/main/commands/sandbox.ts`
 
@@ -473,7 +473,7 @@ const sandbox = {
 
 ---
 
-### Task 23: Inject Safe Globals
+### Task 23: Inject Safe Globals [DONE]
 **Dependencies**: Task 22  
 **Modifies**: `src/main/commands/sandbox.ts`
 
@@ -507,7 +507,7 @@ Inject a `fetch` function that runs in the main process (not in the VM).
 
 ---
 
-### Task 25: LLM Proxy for Sandbox
+### Task 25: LLM Proxy for Sandbox [DONE]
 **Dependencies**: Task 24  
 **Modifies**: `src/main/commands/sandbox.ts`
 
@@ -530,7 +530,7 @@ const result = await context.llm("Summarize: " + context.text, { temperature: 0.
 
 ---
 
-### Task 26: IPC Handler - get-slash-commands
+### Task 26: IPC Handler - get-slash-commands [DONE]
 **Dependencies**: Task 13  
 **Creates**: `src/main/ipc/commands.ts` (partial)
 
@@ -541,7 +541,7 @@ const result = await context.llm("Summarize: " + context.text, { temperature: 0.
 
 ---
 
-### Task 27: IPC Handler - register-custom-command
+### Task 27: IPC Handler - register-custom-command [DONE]
 **Dependencies**: Task 26  
 **Modifies**: `src/main/ipc/commands.ts`
 
@@ -552,7 +552,7 @@ const result = await context.llm("Summarize: " + context.text, { temperature: 0.
 
 ---
 
-### Task 28: IPC Handler - run-custom-command
+### Task 28: IPC Handler - run-custom-command [DONE]
 **Dependencies**: Tasks 21-25, 27  
 **Modifies**: `src/main/ipc/commands.ts`
 
@@ -566,7 +566,7 @@ const result = await context.llm("Summarize: " + context.text, { temperature: 0.
 
 ## Phase 5: LLM Integration (Tasks 29-31)
 
-### Task 29: LLM Client
+### Task 29: LLM Client [DONE]
 **Dependencies**: Task 2  
 **Creates**: `src/main/llm/client.ts`
 
@@ -585,7 +585,7 @@ Create OpenAI-compatible LLM client using the `openai` npm package.
 
 ---
 
-### Task 30: LLM Provider Presets
+### Task 30: LLM Provider Presets [DONE]
 **Dependencies**: Task 29  
 **Creates**: `src/main/llm/providers.ts`
 
@@ -605,7 +605,7 @@ export const PROVIDER_PRESETS = {
 
 ---
 
-### Task 31: LLM IPC Handlers
+### Task 31: LLM IPC Handlers [DONE]
 **Dependencies**: Tasks 29-30  
 **Creates**: `src/main/ipc/llm.ts`
 
@@ -625,7 +625,7 @@ Implement LLM-related IPC handlers.
 
 ## Phase 6: Preload Script (Tasks 32-33)
 
-### Task 32: Create Preload Script
+### Task 32: Create Preload Script [DONE]
 **Dependencies**: Tasks 15-20, 26-28, 31  
 **Creates**: `src/preload/index.ts`
 
@@ -640,7 +640,7 @@ Create preload script exposing all IPC methods via `contextBridge`.
 
 ---
 
-### Task 33: Window Type Declaration
+### Task 33: Window Type Declaration [DONE]
 **Dependencies**: Task 32  
 **Creates**: `src/renderer/types/window.d.ts`
 
@@ -654,7 +654,7 @@ Declare `window.api` types for the renderer.
 
 ## Phase 7: Tailwind + React Shell (Tasks 34-38)
 
-### Task 34: Configure Tailwind CSS
+### Task 34: Configure Tailwind CSS [DONE]
 **Dependencies**: Task 4  
 **Creates**: `tailwind.config.js`, `postcss.config.js`, `src/renderer/styles/index.css`
 
@@ -665,7 +665,7 @@ Declare `window.api` types for the renderer.
 
 ---
 
-### Task 35: React Entry Point
+### Task 35: React Entry Point [DONE]
 **Dependencies**: Task 34  
 **Creates**: `src/renderer/main.tsx`
 
@@ -676,7 +676,7 @@ Declare `window.api` types for the renderer.
 
 ---
 
-### Task 36: App Component
+### Task 36: App Component [DONE]
 **Dependencies**: Task 35  
 **Creates**: `src/renderer/App.tsx`
 
@@ -716,7 +716,7 @@ Placeholder layout with Sidebar + Editor areas.
 
 ## Phase 8: TipTap Editor (Tasks 39-46)
 
-### Task 39: Install TipTap (already in package.json)
+### Task 39: Install TipTap (already in package.json) [DONE]
 **Dependencies**: Task 2  
 **Verification**: Packages available
 
