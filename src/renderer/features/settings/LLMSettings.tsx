@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { LLMConfig } from '../../../shared/types'
+import { MCPSettings } from './MCPSettings'
 
 const PROVIDER_PRESETS: Record<string, { baseUrl: string; model: string }> = {
   ollama: { baseUrl: 'http://localhost:11434/v1', model: 'llama3' },
   kimi: { baseUrl: 'https://api.moonshot.cn/v1', model: 'kimi-k2-0520' },
   openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  google: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' }
+  google: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+  aistudio: { baseUrl: 'https://aistudio.googleapis.com/v1beta', model: 'gemini-2.0-flash-001' }
 }
 
 interface LLMSettingsProps {
@@ -23,6 +25,7 @@ export function LLMSettings({ config, onSave, onTest, onClose }: LLMSettingsProp
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null)
   const [isTesting, setIsTesting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [showMCP, setShowMCP] = useState(false)
 
   const handleProviderChange = (newProvider: LLMConfig['provider']) => {
     setProvider(newProvider)
@@ -158,8 +161,16 @@ export function LLMSettings({ config, onSave, onTest, onClose }: LLMSettingsProp
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
+          <button
+            onClick={() => setShowMCP(true)}
+            className="px-4 py-2 text-sm rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600 transition-colors"
+          >
+            MCP
+          </button>
         </div>
       </div>
+
+      {showMCP && <MCPSettings onClose={() => setShowMCP(false)} />}
     </div>
   )
 }
