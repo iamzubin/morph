@@ -51,7 +51,18 @@ const api: MorphAPI = {
   getDocumentVersions: (documentId: string) => ipcRenderer.invoke('get-document-versions', documentId),
   createVersion: (documentId: string, title: string, content: string) => ipcRenderer.invoke('create-version', documentId, title, content),
   restoreVersion: (versionId: string) => ipcRenderer.invoke('restore-version', versionId),
-  deleteVersion: (versionId: string) => ipcRenderer.invoke('delete-version', versionId)
+  deleteVersion: (versionId: string) => ipcRenderer.invoke('delete-version', versionId),
+
+  // Generation
+  generateElement: (prompt: string, elementType: string) => ipcRenderer.invoke('generate-element', { prompt, elementType }),
+  getUserPrompt: () => ipcRenderer.invoke('get-user-prompt'),
+  setUserPrompt: (prompt: string) => ipcRenderer.invoke('set-user-prompt', prompt),
+
+  // MCP
+  getMCPServers: () => ipcRenderer.invoke('get-mcp-servers'),
+  setMCPServers: (servers: { id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]) => ipcRenderer.invoke('set-mcp-servers', servers),
+  getMCPTools: () => ipcRenderer.invoke('get-mcp-tools'),
+  executeMCPTool: (toolName: string, args: Record<string, unknown>) => ipcRenderer.invoke('execute-mcp-tool', toolName, args)
 }
 
 contextBridge.exposeInMainWorld('api', api)

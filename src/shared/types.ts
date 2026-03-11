@@ -205,4 +205,15 @@ export interface MorphAPI {
   createVersion: (documentId: string, title: string, content: string) => Promise<DocumentVersion>
   restoreVersion: (versionId: string) => Promise<{ success: boolean; content: string }>
   deleteVersion: (versionId: string) => Promise<void>
+
+  // Generation
+  generateElement: (prompt: string, elementType: string) => Promise<{ success: boolean; result?: Record<string, unknown>; error?: string }>
+  getUserPrompt: () => Promise<string>
+  setUserPrompt: (prompt: string) => Promise<void>
+
+  // MCP
+  getMCPServers: () => Promise<{ id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]>
+  setMCPServers: (servers: { id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]) => Promise<void>
+  getMCPTools: () => Promise<{ name: string; description: string; inputSchema: Record<string, unknown> }[]>
+  executeMCPTool: (toolName: string, args: Record<string, unknown>) => Promise<{ success: boolean; result?: unknown; error?: string }>
 }

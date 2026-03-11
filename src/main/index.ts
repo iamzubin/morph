@@ -94,6 +94,8 @@ app.whenReady().then(async () => {
     const { registerSearchHandlers } = await import('./ipc/search')
     const { registerElementHandlers } = await import('./ipc/elements')
     const { registerVersionHandlers } = await import('./ipc/versions')
+    const { registerGenerationHandlers } = await import('./ipc/generation')
+    const { registerMCPhandlers } = await import('./ipc/mcp')
 
     registerDocumentHandlers()
     registerCommandHandlers()
@@ -102,6 +104,8 @@ app.whenReady().then(async () => {
     registerSearchHandlers()
     registerElementHandlers()
     registerVersionHandlers()
+    registerGenerationHandlers()
+    registerMCPhandlers()
     console.log('[Main] IPC handlers registered')
 
     createWindow()

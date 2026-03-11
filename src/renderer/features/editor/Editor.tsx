@@ -191,16 +191,6 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
     }
   }, [editor])
 
-  const handleGenerate = async (prompt: string, elementType: string) => {
-    console.log('Generating:', prompt, elementType)
-    // TODO: Connect to LLM for actual generation
-  }
-
-  const handleInsertGenerated = (properties: Record<string, unknown>, elementTypeId: string) => {
-    console.log('Inserting:', properties, elementTypeId)
-    // TODO: Insert the generated element into the document
-  }
-
   return (
     <div className="flex-1 flex flex-col relative">
       <div className="flex-1 overflow-y-auto flex">
@@ -225,8 +215,7 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
       {showGenerationDialog && (
         <GenerationDialog
           onClose={() => setShowGenerationDialog(false)}
-          onGenerate={handleGenerate}
-          onInsert={handleInsertGenerated}
+          documentId={documentId}
         />
       )}
     </div>
