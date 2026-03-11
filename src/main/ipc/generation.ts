@@ -50,16 +50,23 @@ User request: ${prompt}
 Generate the content as JSON following the schema above.`
 
     try {
+      console.log('[Generation] Prompt:', prompt)
+      console.log('[Generation] Element Type:', elementType)
+      console.log('[Generation] System Prompt:', systemPrompt)
+      
       const result = await chatCompletion(fullPrompt, {
         systemPrompt,
         temperature: 0.7,
         maxTokens: 4000
       })
 
+      console.log('[Generation] Raw LLM Response:', result)
+      
       // Try to parse the JSON response
       const jsonMatch = result.match(/\{[\s\S]*\}/)
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0])
+        console.log('[Generation] Parsed Result:', parsed)
         return { success: true, result: parsed }
       }
       

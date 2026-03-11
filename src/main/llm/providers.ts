@@ -3,6 +3,10 @@ import type { LLMConfig } from '../../shared/types'
 /**
  * Default provider configurations.
  * All providers use an OpenAI-compatible /v1/chat/completions endpoint.
+ * 
+ * Note: Google AI Studio (aistudio.google.com) uses a different endpoint than
+ * Google Cloud Vertex AI. AI Studio is simpler - just needs an API key from:
+ * https://aistudio.google.com/app/apikey
  */
 export const DEFAULT_PROVIDERS: Record<string, Omit<LLMConfig, 'apiKey'>> = {
   ollama: {
@@ -24,6 +28,11 @@ export const DEFAULT_PROVIDERS: Record<string, Omit<LLMConfig, 'apiKey'>> = {
     provider: 'google',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     model: 'gemini-2.0-flash'
+  },
+  aistudio: {
+    provider: 'aistudio',
+    baseUrl: 'https://aistudio.googleapis.com/v1beta',
+    model: 'gemini-2.0-flash-001'
   }
 }
 

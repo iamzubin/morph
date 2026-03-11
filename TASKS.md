@@ -2011,3 +2011,43 @@ These task groups can run simultaneously:
 - Each task should be testable independently
 - Follow existing patterns once established
 - See AGENTS.md for git worktree workflow
+
+---
+
+## Future Enhancements (Not Yet Scheduled)
+
+### Gemini CLI Auth Integration
+
+Research: https://github.com/jenslys/opencode-gemini-auth
+
+This plugin enables OAuth with Google accounts to use Gemini quotas directly.
+Could potentially be imported as a library rather than reimplementing OAuth flow.
+
+**Implementation options:**
+1. Import as npm dependency (check licensing)
+2. Reimplement OAuth2 flow using `google-auth-library`
+3. Use service account with Vertex AI (more enterprise)
+
+### Custom Elements (RSS, Weather, etc.)
+
+Create element types that fetch data:
+- RSS Feed element
+- Weather widget
+- News ticker
+- Stock prices
+
+**Implementation approaches:**
+1. Element renderer calls fetch directly (iframe sandbox)
+2. MCP tools for data fetching
+3. Pre-generated content via LLM
+
+### MCP Enhancements
+
+Expand MCP tool registry:
+- RSS parser
+- Weather API
+- News API
+- Calculator
+- Unit converter
+
+**Reference:** https://modelcontextprotocol.io

@@ -28,6 +28,9 @@ export function GenerationDialog({ onClose, documentId }: GenerationDialogProps)
   const [isGenerating, setIsGenerating] = useState(false)
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [showDebug, setShowDebug] = useState(false)
+  const [debugInfo, setDebugInfo] = useState<{ prompt?: string; response?: string }>({})
+  const [manualJson, setManualJson] = useState('')
 
   useEffect(() => {
     window.api.getElementTypes().then(types => {
@@ -46,7 +49,12 @@ export function GenerationDialog({ onClose, documentId }: GenerationDialogProps)
     setError(null)
 
     try {
+      const startTime = Date.now()
       const response = await window.api.generateElement(prompt, selectedType)
+      const duration = Date.now() - startTime
+      
+      setDebugInfo(prev => ({ ...prev, response: `Generated in ${duration}ms` }))
+      
       if (response.success && response.result) {
         setResult(response.result)
       } else {
@@ -56,6 +64,15 @@ export function GenerationDialog({ onClose, documentId }: GenerationDialogProps)
       setError(err instanceof Error ? err.message : String(err))
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const handleInsertManual = () => {
+    try {
+      const parsed = JSON.parse(manualJson)
+      setResult(parsed)
+    } catch {
+      setError('Invalid JSON')
     }
   }
 
@@ -108,7 +125,7 @@ export function GenerationDialog({ onClose, documentId }: GenerationDialogProps)
         return (
           <blockquote className="border-l-4 border-blue-500 pl-4 italic text-neutral-300">
             {(result.text as string) || 'Generated quote'}
-            {result.author && <cite className="text-neutral-500 text-sm"> — {result.author as string}</cite>}
+            {result.author && <cite className="text-neutral-500 text-sm"> — {String(result.author)}</cite>}
           </blockquote>
         )
       case 'list':
