@@ -17,40 +17,46 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
-      const metaKey = isMac ? event.metaKey : event.ctrlKey
+      // Support both Ctrl (Linux/Windows) and Cmd (Mac)
+      const metaKey = event.ctrlKey || event.metaKey
+
+      if (!metaKey) return
 
       // Cmd/Ctrl + S - Save
-      if (metaKey && event.key.toLowerCase() === 's') {
+      if (event.key.toLowerCase() === 's') {
         event.preventDefault()
+        event.stopPropagation()
         if (onSave) {
           onSave()
         } else if (currentDocument && isDirty) {
           // Trigger save through the store
-          // Note: The actual save is handled in the Editor component
-          // This shortcut ensures the save happens immediately
           console.log('[Shortcuts] Save triggered')
         }
+        return
       }
 
       // Cmd/Ctrl + N - New Document
-      if (metaKey && event.key.toLowerCase() === 'n') {
+      if (event.key.toLowerCase() === 'n') {
         event.preventDefault()
+        event.stopPropagation()
         if (onNewDocument) {
           onNewDocument()
         } else {
           createDocument()
         }
+        return
       }
 
       // Cmd/Ctrl + K - Open Command Palette
-      if (metaKey && event.key.toLowerCase() === 'k') {
+      if (event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        event.stopPropagation()
         if (onOpenCommandPalette) {
           onOpenCommandPalette()
         } else {
           openPalette()
         }
+        return
       }
     },
     [onSave, onNewDocument, onOpenCommandPalette, currentDocument, isDirty, createDocument, openPalette]

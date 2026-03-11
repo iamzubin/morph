@@ -19,6 +19,11 @@ export const DEFAULT_PROVIDERS: Record<string, Omit<LLMConfig, 'apiKey'>> = {
     provider: 'openai',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini'
+  },
+  google: {
+    provider: 'google',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: 'gemini-2.0-flash'
   }
 }
 

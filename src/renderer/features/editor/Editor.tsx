@@ -15,11 +15,33 @@ interface EditorProps {
 }
 
 export function Editor({ content, onUpdate, editable = true, documentId, blockId }: EditorProps) {
-  const [showSlashPalette, setShowSlashPalette] = useState(false)
-  const [slashQuery, setSlashQuery] = useState('')
+  const [showSlashPalette, setShowSlashPaletteState] = useState(false)
+  const [slashQuery, setSlashQueryState] = useState('')
   const [palettePosition, setPalettePosition] = useState({ x: 0, y: 0 })
   const { executeCommand } = useCommandStore()
   const slashStartRef = useRef<number>(0)
+  
+  // Use refs to track state in event handlers
+  const showSlashPaletteRef = useRef(showSlashPalette)
+  const slashQueryRef = useRef(slashQuery)
+  
+  const setShowSlashPalette = (value: boolean) => {
+    showSlashPaletteRef.current = value
+    setShowSlashPaletteState(value)
+  }
+  
+  const setSlashQuery = (value: string | ((prev: string) => string)) => {
+    if (typeof value === 'function') {
+      setSlashQueryState(prev => {
+        const newValue = value(prev)
+        slashQueryRef.current = newValue
+        return newValue
+      })
+    } else {
+      slashQueryRef.current = value
+      setSlashQueryState(value)
+    }
+  }
 
   const handleCommandSelect = useCallback(async (command: Command) => {
     setShowSlashPalette(false)
@@ -40,11 +62,11 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
     try {
       const result: CommandResult = await executeCommand(command.trigger, context)
       
-      // Remove the slash and query text
+      // Remove the slash and query text (use ref for latest value)
       const { state } = editor
-      const { tr } = state
       const pos = state.selection.from
-      const from = pos - (1 + slashQuery.length) // 1 for '/' + query length
+      const currentQuery = slashQueryRef.current
+      const from = pos - (1 + currentQuery.length) // 1 for '/' + query length
       editor.chain().focus().deleteRange({ from, to: pos }).run()
 
       // Insert result (errors are shown via toast, not inserted)
@@ -58,7 +80,7 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
     } catch (error) {
       console.error('Command execution failed:', error)
     }
-  }, [documentId, blockId, executeCommand, slashQuery])
+  }, [documentId, blockId, executeCommand])
 
   const editorRef = useRef<ReturnType<typeof useEditor> | null>(null)
 
@@ -80,8 +102,11 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         class: 'morph-editor prose prose-invert max-w-none focus:outline-none min-h-full p-8'
       },
       handleKeyDown: (view, event) => {
+        // Use ref for checking state in event handler
+        const isPaletteOpen = showSlashPaletteRef.current
+        
         // Handle slash command trigger
-        if (event.key === '/' && !showSlashPalette) {
+        if (event.key === '/' && !isPaletteOpen) {
           const { state } = view
           const pos = state.selection.from
           const textBefore = state.doc.textBetween(0, pos)
@@ -103,24 +128,23 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         }
         
         // Handle typing after slash
-        if (showSlashPalette) {
+        if (isPaletteOpen) {
           if (event.key === 'Escape') {
             setShowSlashPalette(false)
             return false
           }
           
           if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-            setSlashQuery(prev => prev + event.key)
+            const newQuery = slashQueryRef.current + event.key
+            setSlashQuery(newQuery)
           }
           
           if (event.key === 'Backspace') {
-            setSlashQuery(prev => {
-              const newQuery = prev.slice(0, -1)
-              if (newQuery === '') {
-                setShowSlashPalette(false)
-              }
-              return newQuery
-            })
+            const newQuery = slashQueryRef.current.slice(0, -1)
+            if (newQuery === '') {
+              setShowSlashPalette(false)
+            }
+            setSlashQuery(newQuery)
           }
         }
         

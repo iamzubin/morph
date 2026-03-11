@@ -4,7 +4,8 @@ import type { LLMConfig } from '../../../shared/types'
 const PROVIDER_PRESETS: Record<string, { baseUrl: string; model: string }> = {
   ollama: { baseUrl: 'http://localhost:11434/v1', model: 'llama3' },
   kimi: { baseUrl: 'https://api.moonshot.cn/v1', model: 'kimi-k2-0520' },
-  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' }
+  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  google: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' }
 }
 
 interface LLMSettingsProps {
@@ -83,6 +84,7 @@ export function LLMSettings({ config, onSave, onTest, onClose }: LLMSettingsProp
             <option value="ollama">Ollama (Local)</option>
             <option value="kimi">Kimi</option>
             <option value="openai">OpenAI</option>
+            <option value="google">Google AI Studio</option>
             <option value="custom">Custom</option>
           </select>
         </div>

@@ -18,10 +18,23 @@ function AppContent(): JSX.Element {
   const { save } = useEditorStore()
   const { openPalette } = useCommandStore()
   const [showSettings, setShowSettings] = useState(false)
-  const [llmConfig, setLlmConfigState] = useState<LLMConfig | null>(null)
+  const [llmConfig, setLlmConfigState] = useState<LLMConfig>({
+    provider: 'ollama',
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'llama3',
+    apiKey: ''
+  })
+  const [isLoadingConfig, setIsLoadingConfig] = useState(true)
 
   useEffect(() => {
-    window.api.getLLMConfig().then(setLlmConfigState)
+    window.api.getLLMConfig()
+      .then(config => {
+        if (config) {
+          setLlmConfigState(config)
+        }
+      })
+      .catch(err => console.error('Failed to load LLM config:', err))
+      .finally(() => setIsLoadingConfig(false))
   }, [])
 
   // Register keyboard shortcuts
@@ -76,7 +89,7 @@ function AppContent(): JSX.Element {
       </Sidebar>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        {showSettings && llmConfig ? (
+        {showSettings ? (
           <LLMSettings
             config={llmConfig}
             onSave={handleSaveLLMConfig}

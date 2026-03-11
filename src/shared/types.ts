@@ -79,7 +79,7 @@ export type CommandResult =
 // --- LLM ---
 
 export interface LLMConfig {
-  provider: 'ollama' | 'kimi' | 'openai' | 'custom'
+  provider: 'ollama' | 'kimi' | 'openai' | 'google' | 'custom'
   apiKey?: string
   baseUrl: string
   model: string
