@@ -290,37 +290,28 @@ export function seedElementTypes(): void {
   const db = getDatabase()
   const now = Math.floor(Date.now() / 1000)
 
-  // Check if already seeded
-  const result = db.exec('SELECT COUNT(*) as count FROM element_types')
-  const count = result[0]?.values[0]?.[0] as number || 0
-
-  if (count > 0) {
-    console.log('[ElementTypes] Already seeded, skipping')
-    return
-  }
-
-  console.log('[ElementTypes] Seeding built-in element types...')
-
-  const stmt = db.prepare(
-    `INSERT INTO element_types (id, name, category, schema, renderer_code, sandbox_mode, fetch_enabled, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  )
+  console.log('[ElementTypes] Seeding/updating built-in element types...')
 
   for (const element of BUILT_IN_ELEMENTS) {
-    stmt.run([
-      uuidv4(),
-      element.name,
-      element.category,
-      JSON.stringify(element.schema),
-      element.renderer_code,
-      element.sandbox_mode,
-      element.fetch_enabled ? 1 : 0,
-      now,
-      now
-    ])
+    // Check if exists
+    const existing = db.exec('SELECT id FROM element_types WHERE name = ?', [element.name])
+    
+    if (existing.length > 0 && existing[0].values.length > 0) {
+      // Update existing
+      db.run(
+        `UPDATE element_types SET category = ?, schema = ?, renderer_code = ?, sandbox_mode = ?, fetch_enabled = ?, updated_at = ? WHERE name = ?`,
+        [element.category, JSON.stringify(element.schema), element.renderer_code, element.sandbox_mode, element.fetch_enabled ? 1 : 0, now, element.name]
+      )
+    } else {
+      // Insert new
+      db.run(
+        `INSERT INTO element_types (id, name, category, schema, renderer_code, sandbox_mode, fetch_enabled, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [uuidv4(), element.name, element.category, JSON.stringify(element.schema), element.renderer_code, element.sandbox_mode, element.fetch_enabled ? 1 : 0, now, now]
+      )
+    }
   }
 
-  stmt.free()
   persistDatabaseSync()
   console.log(`[ElementTypes] Seeded ${BUILT_IN_ELEMENTS.length} element types`)
 }

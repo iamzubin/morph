@@ -300,7 +300,7 @@ export function RSSRenderer(props: ElementProps) {
   const title = (properties?.title as string) || 'RSS Feed'
   const maxItems = (properties?.maxItems as number) || 5
 
-  const [items, setItems] = useState<{ title: string; link: string }[]>([])
+  const [items, setItems] = useState<{ title: string; link: string; pubDate?: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -311,14 +311,36 @@ export function RSSRenderer(props: ElementProps) {
       setLoading(true)
       setError(null)
       try {
+        // Try rss2json first
         const response = await fetch(
           `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&count=${maxItems}`
         )
         const data = await response.json()
-        if (data.status === 'ok') {
-          setItems(data.items || [])
+        if (data.status === 'ok' && data.items) {
+          setItems(data.items.map((item: any) => ({
+            title: item.title,
+            link: item.link,
+            pubDate: item.pubDate
+          })))
         } else {
-          setError('Failed to fetch feed')
+          // Fallback: try direct fetch
+          const fallback = await fetch(url)
+          const text = await fallback.text()
+          // Simple XML parsing
+          const itemsMatch = text.match(/<item[^>]*>([\s\S]*?)<\/item>/g)
+          if (itemsMatch) {
+            const parsed = itemsMatch.slice(0, maxItems).map((itemXml: string) => {
+              const titleMatch = itemXml.match(/<title[^>]*><!\[CDATA\[(.*?)\]\]><\/title>|<title[^>]*>(.*?)<\/title>/)
+              const linkMatch = itemXml.match(/<link[^>]*>(.*?)<\/link>/)
+              return {
+                title: titleMatch ? (titleMatch[1] || titleMatch[2] || 'Untitled') : 'Untitled',
+                link: linkMatch ? linkMatch[1].trim() : ''
+              }
+            })
+            setItems(parsed)
+          } else {
+            setError('Could not parse feed')
+          }
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to fetch')
