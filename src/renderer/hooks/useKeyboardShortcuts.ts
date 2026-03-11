@@ -17,6 +17,9 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
+      // Debug: Log all key events
+      console.log('[Keyboard] Key pressed:', event.key, 'ctrl:', event.ctrlKey, 'meta:', event.metaKey)
+      
       // Support both Ctrl (Linux/Windows) and Cmd (Mac)
       const metaKey = event.ctrlKey || event.metaKey
 

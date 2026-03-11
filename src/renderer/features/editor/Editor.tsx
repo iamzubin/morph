@@ -102,11 +102,15 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         class: 'morph-editor prose prose-invert max-w-none focus:outline-none min-h-full p-8'
       },
       handleKeyDown: (view, event) => {
+        // Debug: Log all key events in editor
+        console.log('[Editor] Key:', event.key, 'ctrl:', event.ctrlKey, 'meta:', event.metaKey)
+        
         // Use ref for checking state in event handler
         const isPaletteOpen = showSlashPaletteRef.current
         
         // Handle slash command trigger
         if (event.key === '/' && !isPaletteOpen) {
+          console.log('[Editor] Slash detected, checking position...')
           const { state } = view
           const pos = state.selection.from
           const textBefore = state.doc.textBetween(0, pos)
