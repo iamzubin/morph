@@ -57,7 +57,64 @@ const MIGRATIONS = [
   );`,
 
   // 006: Add deleted_at to documents for soft delete
-  `ALTER TABLE documents ADD COLUMN deleted_at INTEGER;`
+  `ALTER TABLE documents ADD COLUMN deleted_at INTEGER;`,
+
+  // 007: element_types - stores available element type definitions
+  `CREATE TABLE IF NOT EXISTS element_types (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    category TEXT NOT NULL,
+    schema TEXT NOT NULL,
+    renderer_code TEXT NOT NULL,
+    sandbox_mode TEXT DEFAULT 'none',
+    fetch_enabled INTEGER DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_element_types_name ON element_types(name);
+  CREATE INDEX IF NOT EXISTS idx_element_types_category ON element_types(category);`,
+
+  // 008: custom_elements - element instances in documents
+  `CREATE TABLE IF NOT EXISTS custom_elements (
+    id TEXT PRIMARY KEY,
+    element_type_id TEXT NOT NULL,
+    document_id TEXT NOT NULL,
+    properties TEXT NOT NULL,
+    position_x INTEGER,
+    position_y INTEGER,
+    width INTEGER,
+    height INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY (element_type_id) REFERENCES element_types(id),
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_custom_elements_document ON custom_elements(document_id);
+  CREATE INDEX IF NOT EXISTS idx_custom_elements_type ON custom_elements(element_type_id);`,
+
+  // 009: element_variations - AI-generated variations of elements
+  `CREATE TABLE IF NOT EXISTS element_variations (
+    id TEXT PRIMARY KEY,
+    element_id TEXT NOT NULL,
+    code TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    properties TEXT NOT NULL,
+    is_selected INTEGER DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (element_id) REFERENCES custom_elements(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_element_variations_element ON element_variations(element_id);`,
+
+  // 010: design_systems - AI design prompts
+  `CREATE TABLE IF NOT EXISTS design_systems (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    is_active INTEGER DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_design_systems_active ON design_systems(is_active);`
 ]
 
 export async function initDatabase(): Promise<void> {

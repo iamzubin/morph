@@ -46,6 +46,55 @@ export interface BlockContent {
   data?: unknown
 }
 
+// --- Elements (AI-Generated) ---
+
+export type ElementCategory = 'text' | 'media' | 'embed' | 'custom'
+export type SandboxMode = 'none' | 'iframe' | 'vm'
+
+export interface ElementType {
+  id: string
+  name: string
+  category: ElementCategory
+  schema: Record<string, unknown>
+  renderer_code: string
+  sandbox_mode: SandboxMode
+  fetch_enabled: boolean
+  created_at: number
+  updated_at: number
+}
+
+export interface CustomElement {
+  id: string
+  element_type_id: string
+  document_id: string
+  properties: Record<string, unknown>
+  position_x?: number
+  position_y?: number
+  width?: number
+  height?: number
+  created_at: number
+  updated_at: number
+}
+
+export interface ElementVariation {
+  id: string
+  element_id: string
+  code: string
+  prompt: string
+  properties: Record<string, unknown>
+  is_selected: boolean
+  created_at: number
+}
+
+export interface DesignSystem {
+  id: string
+  name: string
+  prompt: string
+  is_active: boolean
+  created_at: number
+  updated_at: number
+}
+
 // --- Commands ---
 
 export interface UserCommand {
@@ -129,4 +178,16 @@ export interface MorphAPI {
 
   // Search
   searchDocuments: (query: string) => Promise<DocumentSummary[]>
+
+  // Element System
+  getElementTypes: () => Promise<ElementType[]>
+  getCustomElements: (documentId: string) => Promise<CustomElement[]>
+  createCustomElement: (element: Omit<CustomElement, 'id' | 'created_at' | 'updated_at'>) => Promise<CustomElement>
+  updateCustomElement: (id: string, updates: Partial<CustomElement>) => Promise<void>
+  deleteCustomElement: (id: string) => Promise<void>
+  getElementVariations: (elementId: string) => Promise<ElementVariation[]>
+  selectElementVariation: (elementId: string, variationId: string) => Promise<void>
+  getDesignSystems: () => Promise<DesignSystem[]>
+  setActiveDesignSystem: (id: string) => Promise<void>
+  createDesignSystem: (system: Omit<DesignSystem, 'id' | 'created_at' | 'updated_at'>) => Promise<DesignSystem>
 }

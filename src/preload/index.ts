@@ -33,7 +33,19 @@ const api: MorphAPI = {
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
 
   // Search
-  searchDocuments: (query: string) => ipcRenderer.invoke('search-documents', query)
+  searchDocuments: (query: string) => ipcRenderer.invoke('search-documents', query),
+
+  // Element System
+  getElementTypes: () => ipcRenderer.invoke('get-element-types'),
+  getCustomElements: (documentId: string) => ipcRenderer.invoke('get-custom-elements', documentId),
+  createCustomElement: (element) => ipcRenderer.invoke('create-custom-element', element),
+  updateCustomElement: (id: string, updates) => ipcRenderer.invoke('update-custom-element', id, updates),
+  deleteCustomElement: (id: string) => ipcRenderer.invoke('delete-custom-element', id),
+  getElementVariations: (elementId: string) => ipcRenderer.invoke('get-element-variations', elementId),
+  selectElementVariation: (elementId: string, variationId: string) => ipcRenderer.invoke('select-element-variation', elementId, variationId),
+  getDesignSystems: () => ipcRenderer.invoke('get-design-systems'),
+  setActiveDesignSystem: (id: string) => ipcRenderer.invoke('set-active-design-system', id),
+  createDesignSystem: (system) => ipcRenderer.invoke('create-design-system', system)
 }
 
 contextBridge.exposeInMainWorld('api', api)
