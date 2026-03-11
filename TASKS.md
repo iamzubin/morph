@@ -787,7 +787,7 @@ Wire editor content to document store: load blocks on document select, save on c
 
 ## Phase 9: Slash Commands (Tasks 47-50)
 
-### Task 47: SlashCommand TipTap Extension
+### Task 47: SlashCommand TipTap Extension [DONE]
 **Dependencies**: Task 46  
 **Creates**: `src/renderer/features/editor/extensions/SlashCommand.ts`
 
@@ -800,7 +800,7 @@ TipTap suggestion extension triggered by `/`.
 
 ---
 
-### Task 48: Slash Command Popup UI
+### Task 48: Slash Command Popup UI [DONE]
 **Dependencies**: Task 47  
 **Creates**: `src/renderer/features/editor/components/SlashCommandPalette.tsx`
 
@@ -813,7 +813,7 @@ Floating popup positioned at cursor.
 
 ---
 
-### Task 49: Command Filtering
+### Task 49: Command Filtering [DONE]
 **Dependencies**: Task 48  
 **Modifies**: `src/renderer/features/editor/extensions/SlashCommand.ts`
 
@@ -826,7 +826,7 @@ Filter commands as user types after `/`.
 
 ---
 
-### Task 50: Command Execution Wiring
+### Task 50: Command Execution Wiring [DONE]
 **Dependencies**: Task 49  
 **Modifies**: `src/renderer/features/editor/extensions/SlashCommand.ts`
 
@@ -935,7 +935,7 @@ Wire Sidebar + Editor into split layout.
 
 ---
 
-### Task 63: Delete Document Dialog
+### Task 63: Delete Document Dialog [DONE]
 **Dependencies**: Task 62  
 **Creates**: `src/renderer/features/documents/DeleteDocumentDialog.tsx`
 
@@ -951,7 +951,7 @@ Wire Sidebar + Editor into split layout.
 
 ---
 
-### Task 65: Save Indicator UI
+### Task 65: Save Indicator UI [DONE]
 **Dependencies**: Task 64  
 **Creates**: `src/renderer/features/editor/components/SaveIndicator.tsx`
 
@@ -971,7 +971,7 @@ Wire Sidebar + Editor into split layout.
 
 ---
 
-### Task 68: Command Error Toasts
+### Task 68: Command Error Toasts [DONE]
 **Dependencies**: Task 67  
 **Modifies**: `src/renderer/stores/commandStore.ts`
 
@@ -985,23 +985,23 @@ Wire Sidebar + Editor into split layout.
 
 ## Phase 14: Keyboard Shortcuts (Tasks 70-73)
 
-### Task 70: Cmd+S Save Shortcut
+### Task 70: Cmd+S Save Shortcut [DONE]
 **Dependencies**: Task 64  
 **Creates**: `src/renderer/hooks/useKeyboardShortcuts.ts`
 
 ---
 
-### Task 71: Cmd+N New Document Shortcut
+### Task 71: Cmd+N New Document Shortcut [DONE]
 **Dependencies**: Task 70  
 
 ---
 
-### Task 72: Cmd+K Command Palette Shortcut
+### Task 72: Cmd+K Command Palette Shortcut [DONE]
 **Dependencies**: Task 71  
 
 ---
 
-### Task 73: Shortcut Registration in App
+### Task 73: Shortcut Registration in App [DONE]
 **Dependencies**: Task 72  
 **Modifies**: `src/renderer/App.tsx`
 
@@ -1009,7 +1009,7 @@ Wire Sidebar + Editor into split layout.
 
 ## Phase 15: Search (Tasks 74-76)
 
-### Task 74: Full-text Search Model
+### Task 74: Full-text Search Model [DONE]
 **Dependencies**: Task 11  
 **Creates**: `src/main/models/search.ts`
 
@@ -1017,13 +1017,13 @@ Search documents by title and block content using SQL LIKE.
 
 ---
 
-### Task 75: Search UI Component
+### Task 75: Search UI Component [DONE]
 **Dependencies**: Task 74  
 **Creates**: `src/renderer/features/search/SearchBar.tsx`
 
 ---
 
-### Task 76: Search Results Display
+### Task 76: Search Results Display [DONE]
 **Dependencies**: Task 75  
 **Creates**: `src/renderer/features/search/SearchResults.tsx`
 
@@ -1098,7 +1098,7 @@ Gear icon in sidebar to open LLM settings.
 
 ## Phase 19: Distribution (Tasks 85-87)
 
-### Task 85: electron-builder Config
+### Task 85: electron-builder Config [DONE]
 **Dependencies**: Task 84  
 **Creates**: `electron-builder.yml`
 
@@ -1106,13 +1106,13 @@ No native modules to rebuild — pure JS/WASM build.
 
 ---
 
-### Task 86: Build Scripts
+### Task 86: Build Scripts [DONE]
 **Dependencies**: Task 85  
 **Modifies**: `package.json`
 
 ---
 
-### Task 87: Platform Installers (macOS, Windows, Linux)
+### Task 87: Platform Installers (macOS, Windows, Linux) [DONE]
 **Dependencies**: Task 86  
 
 Build .dmg, .exe, .AppImage.
