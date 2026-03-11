@@ -1,11 +1,68 @@
 import * as vm from 'vm'
 import type { CommandContext, CommandResult, LLMOptions } from '../../shared/types'
 
+// Safe fetch proxy implementation
+interface FetchResponse {
+  ok: boolean
+  status: number
+  text: () => Promise<string>
+  json: () => Promise<unknown>
+}
+
+async function safeFetch(url: string, options?: { method?: string; body?: string; headers?: Record<string, string> }): Promise<FetchResponse> {
+  // URL validation - only allow http/https
+  let parsedUrl: URL
+  try {
+    parsedUrl = new URL(url)
+  } catch {
+    throw new Error(`Invalid URL: ${url}`)
+  }
+  
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error(`URL protocol not allowed: ${parsedUrl.protocol}`)
+  }
+  
+  // Method restriction - only GET/POST
+  const method = options?.method?.toUpperCase() || 'GET'
+  if (method !== 'GET' && method !== 'POST') {
+    throw new Error(`HTTP method not allowed: ${method}`)
+  }
+  
+  // 10-second timeout
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 10000)
+  
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: options?.headers,
+      body: options?.body,
+      signal: controller.signal
+    })
+    
+    clearTimeout(timeoutId)
+    
+    return {
+      ok: response.ok,
+      status: response.status,
+      text: () => response.text(),
+      json: () => response.json()
+    }
+  } catch (error) {
+    clearTimeout(timeoutId)
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout (10s)')
+    }
+    throw error
+  }
+}
+
 interface SandboxAPI {
   text: string
   documentId: string
   blockId: string
   llm: (prompt: string, options?: LLMOptions) => Promise<string>
+  fetch: (url: string, options?: { method?: string; body?: string; headers?: Record<string, string> }) => Promise<FetchResponse>
   result: (content: string) => void
   uiResult: (component: string, props: Record<string, unknown>) => void
 }
@@ -42,6 +99,10 @@ export async function runInSandbox(
         return llmFn(prompt, options)
       },
 
+      fetch: async (url: string, options?: { method?: string; body?: string; headers?: Record<string, string> }): Promise<FetchResponse> => {
+        return safeFetch(url, options)
+      },
+
       result: (content: string): void => {
         finish({ type: 'text', content })
       },
@@ -53,7 +114,7 @@ export async function runInSandbox(
 
     // Build the sandbox context — expose only the `context` object and
     // a limited set of safe globals.
-    const sandbox = {
+    const sandbox: Record<string, unknown> = {
       context: api,
       console: {
         log: (...args: unknown[]) => console.log('[sandbox]', ...args),
@@ -62,7 +123,7 @@ export async function runInSandbox(
       },
       setTimeout: undefined,
       setInterval: undefined,
-      fetch: undefined,
+      fetch: safeFetch,
       require: undefined,
       process: undefined,
       __dirname: undefined,
@@ -74,15 +135,14 @@ export async function runInSandbox(
     // Wrap the user script in an async IIFE so `await` works at the top level.
     const wrappedScript = `(async () => { ${scriptPayload} })()`
 
-    const timeout = 30_000 // 30 seconds max execution time
+    const SCRIPT_TIMEOUT = 30_000 // 30 seconds max execution time
 
     try {
       const script = new vm.Script(wrappedScript, {
-        filename: 'user-command.js',
-        timeout
+        filename: 'user-command.js'
       })
 
-      const maybePromise = script.runInContext(sandbox, { timeout })
+      const maybePromise = script.runInContext(sandbox, { timeout: SCRIPT_TIMEOUT })
 
       // If the script returned a promise (it will, because of the async IIFE),
       // wait for it to settle.

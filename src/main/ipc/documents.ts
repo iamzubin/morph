@@ -28,6 +28,12 @@ export function registerDocumentHandlers(): void {
   })
 
   ipcMain.handle('save-blocks', async (_event, docId: string, blocks: Block[]) => {
-    saveBlocks(docId, blocks)
+    try {
+      saveBlocks(docId, blocks)
+      return { success: true }
+    } catch (error) {
+      console.error('[IPC] Failed to save blocks:', error)
+      throw error
+    }
   })
 }

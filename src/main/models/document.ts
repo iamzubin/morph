@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid'
-import { getDatabase, persistDatabase } from '../database/connection'
+import { getDatabase, persistDatabase, persistDatabaseSync } from '../database/connection'
 import type { Document, DocumentSummary } from '../../shared/types'
 
 export function getDocument(id: string): Document | null {
@@ -57,7 +57,7 @@ export function createDocument(title?: string): Document {
     now
   ])
 
-  persistDatabase()
+  persistDatabaseSync()
 
   return {
     id,
@@ -71,7 +71,7 @@ export function updateDocument(id: string, updates: Partial<Document>): void {
   const db = getDatabase()
   const now = Math.floor(Date.now() / 1000)
   const fields: string[] = []
-  const values: unknown[] = []
+  const values: (string | number)[] = []
 
   if (updates.title !== undefined) {
     fields.push('title = ?')

@@ -2,6 +2,7 @@ import initSqlJs, { Database } from 'sql.js'
 import { app } from 'electron'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
+import { is } from '@electron-toolkit/utils'
 
 let db: Database | null = null
 let persistTimeout: ReturnType<typeof setTimeout> | null = null
@@ -57,7 +58,14 @@ const MIGRATIONS = [
 ]
 
 export async function initDatabase(): Promise<void> {
-  const SQL = await initSqlJs()
+  // Configure sql.js to find the WASM binary in production builds
+  const sqlJsPath = is.dev
+    ? join(__dirname, '../../node_modules/sql.js/dist/sql-wasm.wasm')
+    : join(__dirname, '../../node_modules/sql.js/dist/sql-wasm.wasm')
+
+  const SQL = await initSqlJs({
+    locateFile: () => sqlJsPath
+  })
 
   const userDataPath = app.getPath('userData')
   mkdirSync(userDataPath, { recursive: true })

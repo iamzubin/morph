@@ -26,9 +26,10 @@ export const useDocumentStore = create<DocumentState & DocumentActions>((set, ge
     set({ isLoading: true })
     try {
       const documents = await window.api.getAllDocuments()
+      console.log('[Store] Loaded documents:', documents.length)
       set({ documents, isLoading: false })
     } catch (err) {
-      console.error('Failed to load documents:', err)
+      console.error('[Store] Failed to load documents:', err)
       set({ isLoading: false })
     }
   },
@@ -46,6 +47,7 @@ export const useDocumentStore = create<DocumentState & DocumentActions>((set, ge
 
   createDocument: async (title?: string) => {
     const doc = await window.api.createDocument(title)
+    console.log('[Store] Created document:', doc.id, doc.title)
     // Refresh list and select the new document
     await get().loadDocuments()
     set({ currentDocument: doc })
