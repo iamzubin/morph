@@ -2014,7 +2014,71 @@ These task groups can run simultaneously:
 
 ---
 
-## Future Enhancements (Not Yet Scheduled)
+## Phase 26: BlockNote Migration (Tasks 131-135)
+
+### Task 131: BlockNote Installation & Basic Setup
+**Dependencies**: Task 100
+**Files**: `src/renderer/features/editor/Editor.tsx`, `package.json`
+
+Replace vanilla TipTap with BlockNote for native Notion-style blocks.
+- Install `@blocknote/core`, `@blocknote/react`, `@blocknote/mantine`
+- Replace `useEditor` with `useCreateBlockNote`
+- Update document saving logic to handle BlockNote's JSON array format instead of raw HTML.
+
+**Acceptance Criteria**:
+- [ ] Editor renders using `BlockNoteView`
+- [ ] Document saves and loads JSON blocks correctly
+- [ ] Slash command palette triggers natively
+
+### Task 132: Migrate Custom Elements to BlockNote
+**Dependencies**: Task 131
+**Files**: `src/renderer/features/elements/renderers/index.tsx`
+
+Convert existing vanilla React renderers to BlockNote custom blocks using `createReactBlockSpec`.
+- Migrate `CustomElementRenderer`, `RSSRenderer`, `WeatherRenderer`, `ClockRenderer`, `TimerRenderer`.
+- Register them in the BlockNote schema.
+
+**Acceptance Criteria**:
+- [ ] Elements render inside BlockNote
+- [ ] Elements can be dragged and dropped using native handles
+
+### Task 133: Element Configuration UI
+**Dependencies**: Task 132
+**Files**: `src/renderer/features/elements/renderers/*`
+
+Add setup UI for elements that require configuration before rendering.
+- Add `isConfigured` boolean to block schemas.
+- If `false`, show input UI (e.g., input for RSS URL, input for Timer duration).
+- If `true`, show the actual element.
+
+**Acceptance Criteria**:
+- [ ] Inserting a Timer prompts for duration before starting
+- [ ] Inserting RSS prompts for URL before fetching
+
+### Task 134: BlockNote Slash Menu Integration
+**Dependencies**: Task 131
+**Files**: `src/renderer/features/editor/Editor.tsx`
+
+Integrate custom commands into BlockNote's native slash menu.
+- Add `/generate` (triggers inline AI generation).
+- Add `/insert` (opens element gallery).
+- Add user-defined slash commands from the database.
+
+**Acceptance Criteria**:
+- [ ] Typing `/` shows built-in and custom commands
+- [ ] `/generate` creates an element block successfully
+
+### Task 135: AI Iteration Context Menu
+**Dependencies**: Task 134
+**Files**: `src/renderer/features/editor/Editor.tsx`
+
+Add AI iteration to BlockNote's native block side-menu.
+- Extend the native drag-handle menu to include an "Edit with AI" button.
+- Clicking opens a chat UI next to the block to iterate on its code/properties.
+
+**Acceptance Criteria**:
+- [ ] "Edit with AI" visible in block menu
+- [ ] Opens chat interface scoped to that specific block
 
 ### Gemini CLI Auth Integration
 

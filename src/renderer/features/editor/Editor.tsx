@@ -9,6 +9,7 @@ import { ElementGallery } from '../elements/gallery/ElementGallery'
 import { useCommandStore } from '../../stores/commandStore'
 import { useVersionStore } from '../../stores/versionStore'
 import type { Command, CommandContext, CommandResult, ElementType } from '../../../shared/types'
+import { CustomElementNode } from './extensions/CustomElementNode'
 
 interface EditorProps {
   content?: string
