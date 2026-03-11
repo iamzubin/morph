@@ -4,6 +4,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { SlashCommandPalette } from './components/SlashCommandPalette'
 import { VersionTimeline } from './VersionTimeline'
+import { GenerationDialog } from '../elements/generator/GenerationDialog'
 import { useCommandStore } from '../../stores/commandStore'
 import { useVersionStore } from '../../stores/versionStore'
 import type { Command, CommandContext, CommandResult } from '../../../shared/types'
@@ -19,6 +20,7 @@ interface EditorProps {
 export function Editor({ content, onUpdate, editable = true, documentId, blockId }: EditorProps) {
   const [showSlashPalette, setShowSlashPaletteState] = useState(false)
   const [showVersionTimeline, setShowVersionTimeline] = useState(false)
+  const [showGenerationDialog, setShowGenerationDialog] = useState(false)
   const [slashQuery, setSlashQueryState] = useState('')
   const [palettePosition, setPalettePosition] = useState({ x: 0, y: 0 })
   const { executeCommand } = useCommandStore()
@@ -79,8 +81,12 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
       if (result.type === 'text') {
         editor.chain().focus().insertContent(result.content).run()
       } else if (result.type === 'ui') {
-        // For UI results, insert a placeholder or special node
-        editor.chain().focus().insertContent(`[UI: ${result.component}]`).run()
+        // Handle UI components
+        if (result.component === 'GenerationDialog') {
+          setShowGenerationDialog(true)
+        } else {
+          editor.chain().focus().insertContent(`[UI: ${result.component}]`).run()
+        }
       }
       // Error type: toast is shown by commandStore, nothing to insert
     } catch (error) {
@@ -185,6 +191,16 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
     }
   }, [editor])
 
+  const handleGenerate = async (prompt: string, elementType: string) => {
+    console.log('Generating:', prompt, elementType)
+    // TODO: Connect to LLM for actual generation
+  }
+
+  const handleInsertGenerated = (properties: Record<string, unknown>, elementTypeId: string) => {
+    console.log('Inserting:', properties, elementTypeId)
+    // TODO: Insert the generated element into the document
+  }
+
   return (
     <div className="flex-1 flex flex-col relative">
       <div className="flex-1 overflow-y-auto flex">
@@ -206,6 +222,13 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         onClose={() => setShowSlashPalette(false)}
         position={palettePosition}
       />
+      {showGenerationDialog && (
+        <GenerationDialog
+          onClose={() => setShowGenerationDialog(false)}
+          onGenerate={handleGenerate}
+          onInsert={handleInsertGenerated}
+        />
+      )}
     </div>
   )
 }

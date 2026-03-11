@@ -51,10 +51,18 @@ export function getAllCommands(): UserCommand[] {
   })
 }
 
+const BUILT_IN_COMMANDS = [
+  { trigger: 'generate', name: 'Generate with AI', description: 'Generate content using AI' }
+]
+
 export function searchCommands(query: string): Command[] {
   const db = getDatabase()
   const trimmed = query.trim()
 
+  // Start with built-in commands
+  let commands: Command[] = [...BUILT_IN_COMMANDS]
+
+  // Add custom commands from database
   let results
   if (trimmed.length === 0) {
     results = db.exec('SELECT trigger_name, name, description FROM user_commands ORDER BY name ASC')
@@ -68,13 +76,26 @@ export function searchCommands(query: string): Command[] {
     )
   }
 
-  if (results.length === 0) return []
+  if (results.length > 0) {
+    const customCommands: Command[] = results[0].values.map((row) => ({
+      trigger: row[0] as string,
+      name: row[1] as string,
+      description: (row[2] as string) || undefined
+    }))
+    commands = [...commands, ...customCommands]
+  }
 
-  return results[0].values.map((row) => ({
-    trigger: row[0] as string,
-    name: row[1] as string,
-    description: (row[2] as string) || undefined
-  }))
+  // Filter by query if provided
+  if (trimmed.length > 0) {
+    const q = trimmed.toLowerCase()
+    commands = commands.filter(cmd => 
+      cmd.trigger.toLowerCase().includes(q) ||
+      cmd.name.toLowerCase().includes(q) ||
+      cmd.description?.toLowerCase().includes(q)
+    )
+  }
+
+  return commands
 }
 
 export function createCommand(

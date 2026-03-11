@@ -8,7 +8,7 @@ import {
 } from '../models/user-command'
 import { runInSandbox } from '../commands/sandbox'
 import { chatCompletion } from '../llm/client'
-import type { UserCommand, CommandContext } from '../../shared/types'
+import type { UserCommand, CommandContext, CommandResult } from '../../shared/types'
 
 export function registerCommandHandlers(): void {
   ipcMain.handle('get-slash-commands', async (_event, query: string) => {
@@ -39,6 +39,11 @@ export function registerCommandHandlers(): void {
   ipcMain.handle(
     'run-custom-command',
     async (_event, trigger: string, context: CommandContext) => {
+      // Handle built-in commands
+      if (trigger === 'generate') {
+        return { type: 'ui', component: 'GenerationDialog', props: {} }
+      }
+
       const cmd = getCommand(trigger)
       if (!cmd) {
         return { type: 'error', message: `Command not found: /${trigger}` }
