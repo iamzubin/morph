@@ -435,6 +435,112 @@ export function WeatherRenderer(props: ElementProps) {
   )
 }
 
+export function ClockRenderer(props: ElementProps) {
+  const { properties } = props
+  const timezone = (properties?.timezone as string) || 'local'
+  const format = (properties?.format as string) || '12h'
+  const showDate = properties?.showDate !== false
+
+  const [time, setTime] = useState(new Date())
+
+  useEffect(() => {
+    const interval = setInterval(() => setTime(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const getTimeString = () => {
+    let date = timezone === 'local' ? time : new Date(time.toLocaleString('en-US', { timeZone: timezone }))
+    
+    if (format === '24h') {
+      return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    } else if (format === 'iso') {
+      return date.toISOString().split('T')[1].slice(0, 8)
+    } else {
+      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+    }
+  }
+
+  return (
+    <div className="bg-neutral-800 rounded-lg p-4 my-3">
+      <div className="text-center">
+        <div className="text-4xl font-bold text-neutral-100 font-mono">
+          {getTimeString()}
+        </div>
+        {showDate && (
+          <div className="text-sm text-neutral-400 mt-1">
+            {timezone === 'local' 
+              ? time.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+              : new Date(time.toLocaleString('en-US', { timeZone: timezone })).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+            }
+          </div>
+        )}
+        {timezone !== 'local' && (
+          <div className="text-xs text-neutral-500 mt-1">{timezone}</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function TimerRenderer(props: ElementProps) {
+  const { properties } = props
+  const label = (properties?.label as string) || 'Timer'
+  const duration = (properties?.duration as number) || 300
+
+  const [seconds, setSeconds] = useState(duration)
+  const [isRunning, setIsRunning] = useState(false)
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null
+    if (isRunning && seconds > 0) {
+      interval = setInterval(() => setSeconds(s => s - 1), 1000)
+    }
+    return () => { if (interval) clearInterval(interval) }
+  }, [isRunning, seconds])
+
+  const formatTime = (s: number) => {
+    const mins = Math.floor(s / 60)
+    const secs = s % 60
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const handleReset = () => {
+    setSeconds(duration)
+    setIsRunning(false)
+  }
+
+  const progress = ((duration - seconds) / duration) * 100
+
+  return (
+    <div className="bg-neutral-800 rounded-lg p-4 my-3">
+      <div className="text-sm text-neutral-400 mb-2">{label}</div>
+      <div className="text-4xl font-bold text-neutral-100 font-mono mb-3">
+        {formatTime(seconds)}
+      </div>
+      <div className="h-2 bg-neutral-700 rounded-full overflow-hidden mb-3">
+        <div 
+          className={`h-full transition-all ${seconds === 0 ? 'bg-red-500' : 'bg-blue-500'}`}
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setIsRunning(!isRunning)}
+          className={`px-3 py-1 rounded text-sm ${isRunning ? 'bg-amber-600 hover:bg-amber-500' : 'bg-green-600 hover:bg-green-500'} text-white`}
+        >
+          {isRunning ? 'Pause' : seconds === 0 ? 'Restart' : 'Start'}
+        </button>
+        <button
+          onClick={handleReset}
+          className="px-3 py-1 bg-neutral-700 hover:bg-neutral-600 text-neutral-300 rounded text-sm"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  )
+}
+
 import { useState, useEffect } from 'react'
 
 // Register all built-in renderers
@@ -649,4 +755,35 @@ elementRegistry.register({
   render: (props: ElementProps) => <WeatherRenderer {...props} />,
   sandbox: 'iframe',
   allowFetch: true
+})
+
+elementRegistry.register({
+  type: 'clock',
+  category: 'embed',
+  schema: {
+    type: 'object',
+    properties: {
+      timezone: { type: 'string', description: 'Timezone or local' },
+      format: { type: 'string', enum: ['12h', '24h', 'iso'] },
+      showDate: { type: 'boolean' }
+    }
+  },
+  render: (props: ElementProps) => <ClockRenderer {...props} />,
+  sandbox: 'none',
+  allowFetch: false
+})
+
+elementRegistry.register({
+  type: 'timer',
+  category: 'embed',
+  schema: {
+    type: 'object',
+    properties: {
+      label: { type: 'string' },
+      duration: { type: 'number' }
+    }
+  },
+  render: (props: ElementProps) => <TimerRenderer {...props} />,
+  sandbox: 'none',
+  allowFetch: false
 })

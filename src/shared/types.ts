@@ -121,6 +121,7 @@ export interface Command {
   trigger: string
   name: string
   description?: string
+  builtin?: boolean
 }
 
 export interface CommandContext {

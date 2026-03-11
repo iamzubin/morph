@@ -51,8 +51,8 @@ export function getAllCommands(): UserCommand[] {
   })
 }
 
-const BUILT_IN_COMMANDS = [
-  { trigger: 'generate', name: 'Generate with AI', description: 'Generate content using AI' }
+const BUILT_IN_COMMANDS: Command[] = [
+  { trigger: 'generate', name: 'Generate with AI', description: 'Generate content using AI', builtin: true }
 ]
 
 export function searchCommands(query: string): Command[] {

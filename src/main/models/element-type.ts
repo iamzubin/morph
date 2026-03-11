@@ -207,6 +207,35 @@ const BUILT_IN_ELEMENTS: Omit<ElementType, 'id' | 'created_at' | 'updated_at'>[]
     renderer_code: 'WeatherRenderer',
     sandbox_mode: 'iframe' as SandboxMode,
     fetch_enabled: true
+  },
+  {
+    name: 'clock',
+    category: 'embed' as ElementCategory,
+    schema: {
+      type: 'object',
+      properties: {
+        timezone: { type: 'string', description: 'Timezone (e.g., America/New_York, UTC, local)' },
+        format: { type: 'string', enum: ['12h', '24h', 'iso'], default: '12h' },
+        showDate: { type: 'boolean', default: true }
+      }
+    },
+    renderer_code: 'ClockRenderer',
+    sandbox_mode: 'none' as SandboxMode,
+    fetch_enabled: false
+  },
+  {
+    name: 'timer',
+    category: 'embed' as ElementCategory,
+    schema: {
+      type: 'object',
+      properties: {
+        label: { type: 'string', description: 'Timer label' },
+        duration: { type: 'number', description: 'Duration in seconds (default: 300 for 5 min)' }
+      }
+    },
+    renderer_code: 'TimerRenderer',
+    sandbox_mode: 'none' as SandboxMode,
+    fetch_enabled: false
   }
 ]
 
