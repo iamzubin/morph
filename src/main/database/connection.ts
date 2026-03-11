@@ -114,7 +114,18 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
-  CREATE INDEX IF NOT EXISTS idx_design_systems_active ON design_systems(is_active);`
+  CREATE INDEX IF NOT EXISTS idx_design_systems_active ON design_systems(is_active);`,
+
+  // 011: document_versions - simple version history
+  `CREATE TABLE IF NOT EXISTS document_versions (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_document_versions_document ON document_versions(document_id);`
 ]
 
 export async function initDatabase(): Promise<void> {

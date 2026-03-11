@@ -5,6 +5,9 @@ interface DocumentCardProps {
   isSelected: boolean
   onSelect: (id: string) => void
   onDelete: (id: string) => void
+  showTrashActions?: boolean
+  onRestore?: () => void
+  onPermanentDelete?: () => void
 }
 
 function formatDate(timestamp: number): string {
@@ -20,16 +23,26 @@ function formatDate(timestamp: number): string {
   return date.toLocaleDateString()
 }
 
-export function DocumentCard({ document, isSelected, onSelect, onDelete }: DocumentCardProps) {
+export function DocumentCard({ 
+  document, 
+  isSelected, 
+  onSelect, 
+  onDelete,
+  showTrashActions = false,
+  onRestore,
+  onPermanentDelete
+}: DocumentCardProps) {
   return (
     <div
-      onClick={() => onSelect(document.id)}
+      onClick={() => !showTrashActions && onSelect(document.id)}
       className={`
         px-3 py-2 cursor-pointer border-b border-neutral-800 group
         transition-colors duration-100
         ${isSelected
           ? 'bg-neutral-700 text-neutral-100'
-          : 'text-neutral-300 hover:bg-neutral-800'
+          : showTrashActions
+            ? 'bg-neutral-800/50 text-neutral-400'
+            : 'text-neutral-300 hover:bg-neutral-800'
         }
       `}
     >
@@ -37,16 +50,43 @@ export function DocumentCard({ document, isSelected, onSelect, onDelete }: Docum
         <span className="text-sm font-medium truncate flex-1">
           {document.title || 'Untitled'}
         </span>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete(document.id)
-          }}
-          className="opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400 text-xs ml-2 transition-opacity"
-          title="Delete document"
-        >
-          X
-        </button>
+        {showTrashActions ? (
+          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                onRestore?.()
+              }}
+              className="text-xs text-green-400 hover:text-green-300"
+              title="Restore document"
+            >
+              Restore
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                if (confirm('Permanently delete this document? This cannot be undone.')) {
+                  onPermanentDelete?.()
+                }
+              }}
+              className="text-xs text-red-400 hover:text-red-300"
+              title="Delete permanently"
+            >
+              Delete
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(document.id)
+            }}
+            className="opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400 text-xs ml-2 transition-opacity"
+            title="Delete document"
+          >
+            X
+          </button>
+        )}
       </div>
       <div className="flex items-center gap-2 mt-0.5">
         <span className="text-xs text-neutral-500">

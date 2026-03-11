@@ -11,6 +11,7 @@ import {
   emptyTrash
 } from '../models/document'
 import { getBlocksByDocument, saveBlocks } from '../models/block'
+import { getCustomElementsByDocument } from '../models/element-type'
 import type { Block, Document } from '../../shared/types'
 
 export function registerDocumentHandlers(): void {
@@ -18,7 +19,8 @@ export function registerDocumentHandlers(): void {
     const doc = getDocument(id)
     if (!doc) throw new Error(`Document not found: ${id}`)
     const blocks = getBlocksByDocument(id)
-    return { ...doc, blocks }
+    const elements = getCustomElementsByDocument(id)
+    return { ...doc, blocks, elements }
   })
 
   ipcMain.handle('get-all-documents', async () => {

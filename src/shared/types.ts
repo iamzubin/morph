@@ -8,6 +8,15 @@ export interface Document {
   created_at: number
   updated_at: number
   blocks?: Block[]
+  elements?: CustomElement[]
+}
+
+export interface DocumentVersion {
+  id: string
+  document_id: string
+  title: string
+  content: string
+  created_at: number
 }
 
 export interface DocumentSummary {
