@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { DocumentList } from './features/documents/DocumentList'
 import { Editor } from './features/editor/Editor'
+import { VersionTimeline } from './features/editor/VersionTimeline'
 import { LLMSettings } from './features/settings/LLMSettings'
 import { ToastContainer } from './components/ui/Toast'
 import { ThemeToggle } from './components/ui/ThemeToggle'
@@ -13,11 +14,12 @@ import { useCommandStore } from './stores/commandStore'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import type { LLMConfig } from '../shared/types'
 
-function AppContent(): JSX.Element {
+function AppContent() {
   const { currentDocument, createDocument } = useDocumentStore()
   const { save } = useEditorStore()
   const { openPalette } = useCommandStore()
   const [showSettings, setShowSettings] = useState(false)
+  const [showTimeline, setShowTimeline] = useState(false)
   const [llmConfig, setLlmConfigState] = useState<LLMConfig>({
     provider: 'ollama',
     baseUrl: 'http://localhost:11434/v1',
@@ -129,7 +131,19 @@ function AppContent(): JSX.Element {
               <h1 className="text-sm font-medium text-neutral-200 truncate">
                 {currentDocument.title}
               </h1>
-              <SaveIndicator />
+              <div className="flex items-center gap-2">
+                <SaveIndicator />
+                <button
+                  onClick={() => setShowTimeline(true)}
+                  className="p-1.5 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700 rounded transition-colors"
+                  title="Version History"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <Editor
               content={currentDocument.blocks?.[0]?.content?.text || ''}
@@ -138,6 +152,12 @@ function AppContent(): JSX.Element {
               documentId={currentDocument.id}
               blockId={currentDocument.blocks?.[0]?.id}
             />
+            {showTimeline && (
+              <VersionTimeline
+                documentId={currentDocument.id}
+                onClose={() => setShowTimeline(false)}
+              />
+            )}
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center">
@@ -151,7 +171,7 @@ function AppContent(): JSX.Element {
   )
 }
 
-function App(): JSX.Element {
+function App() {
   return (
     <ThemeProvider>
       <AppContent />

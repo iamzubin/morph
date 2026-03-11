@@ -45,7 +45,13 @@ const api: MorphAPI = {
   selectElementVariation: (elementId: string, variationId: string) => ipcRenderer.invoke('select-element-variation', elementId, variationId),
   getDesignSystems: () => ipcRenderer.invoke('get-design-systems'),
   setActiveDesignSystem: (id: string) => ipcRenderer.invoke('set-active-design-system', id),
-  createDesignSystem: (system) => ipcRenderer.invoke('create-design-system', system)
+  createDesignSystem: (system) => ipcRenderer.invoke('create-design-system', system),
+
+  // Version Control
+  getDocumentVersions: (documentId: string) => ipcRenderer.invoke('get-document-versions', documentId),
+  createVersion: (documentId: string, title: string, content: string) => ipcRenderer.invoke('create-version', documentId, title, content),
+  restoreVersion: (versionId: string) => ipcRenderer.invoke('restore-version', versionId),
+  deleteVersion: (versionId: string) => ipcRenderer.invoke('delete-version', versionId)
 }
 
 contextBridge.exposeInMainWorld('api', api)

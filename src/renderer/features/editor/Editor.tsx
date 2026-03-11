@@ -1,9 +1,11 @@
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { SlashCommandPalette } from './components/SlashCommandPalette'
+import { VersionTimeline } from './VersionTimeline'
 import { useCommandStore } from '../../stores/commandStore'
+import { useVersionStore } from '../../stores/versionStore'
 import type { Command, CommandContext, CommandResult } from '../../../shared/types'
 
 interface EditorProps {
@@ -16,10 +18,14 @@ interface EditorProps {
 
 export function Editor({ content, onUpdate, editable = true, documentId, blockId }: EditorProps) {
   const [showSlashPalette, setShowSlashPaletteState] = useState(false)
+  const [showVersionTimeline, setShowVersionTimeline] = useState(false)
   const [slashQuery, setSlashQueryState] = useState('')
   const [palettePosition, setPalettePosition] = useState({ x: 0, y: 0 })
   const { executeCommand } = useCommandStore()
+  const { createVersion } = useVersionStore()
   const slashStartRef = useRef<number>(0)
+  const lastSaveRef = useRef<number>(0)
+  const titleRef = useRef<string>('')
   
   // Use refs to track state in event handlers
   const showSlashPaletteRef = useRef(showSlashPalette)
@@ -156,16 +162,42 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
       }
     },
     onUpdate: ({ editor }) => {
+      const html = editor.getHTML()
       onUpdate?.(editor.getHTML())
+      
+      // Auto-save version every 30 seconds if content changed significantly
+      if (documentId) {
+        const now = Date.now()
+        const contentLength = html.length
+        if (now - lastSaveRef.current > 30000 && contentLength > 100) {
+          lastSaveRef.current = now
+          createVersion(documentId, titleRef.current || 'Untitled', html)
+        }
+      }
     }
   })
 
   editorRef.current = editor
 
+  const handleRestoreVersion = useCallback((restoredContent: string) => {
+    if (editor) {
+      editor.commands.setContent(restoredContent)
+    }
+  }, [editor])
+
   return (
-    <>
-      <div className="flex-1 overflow-y-auto">
-        <EditorContent editor={editor} className="min-h-full" />
+    <div className="flex-1 flex flex-col relative">
+      <div className="flex-1 overflow-y-auto flex">
+        <div className="flex-1">
+          <EditorContent editor={editor} className="min-h-full" />
+        </div>
+        {showVersionTimeline && documentId && (
+          <VersionTimeline
+            documentId={documentId}
+            onRestore={handleRestoreVersion}
+            onClose={() => setShowVersionTimeline(false)}
+          />
+        )}
       </div>
       <SlashCommandPalette
         isOpen={showSlashPalette}
@@ -174,6 +206,6 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
         onClose={() => setShowSlashPalette(false)}
         position={palettePosition}
       />
-    </>
+    </div>
   )
 }

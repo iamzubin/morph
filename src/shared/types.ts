@@ -199,4 +199,10 @@ export interface MorphAPI {
   getDesignSystems: () => Promise<DesignSystem[]>
   setActiveDesignSystem: (id: string) => Promise<void>
   createDesignSystem: (system: Omit<DesignSystem, 'id' | 'created_at' | 'updated_at'>) => Promise<DesignSystem>
+
+  // Version Control
+  getDocumentVersions: (documentId: string) => Promise<DocumentVersion[]>
+  createVersion: (documentId: string, title: string, content: string) => Promise<DocumentVersion>
+  restoreVersion: (versionId: string) => Promise<{ success: boolean; content: string }>
+  deleteVersion: (versionId: string) => Promise<void>
 }
