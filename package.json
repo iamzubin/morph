@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ext .ts,.tsx",
     "package": "npm run build && electron-builder --dir",
-    "make": "npm run build && electron-builder"
+    "make": "npm run build && electron-builder",
+    "make:mac": "npm run build && electron-builder --mac",
+    "make:win": "npm run build && electron-builder --win",
+    "make:linux": "npm run build && electron-builder --linux"
   },
   "dependencies": {
-    "@tiptap/suggestion": "^3.20.1",
     "openai": "^4.77.0",
     "sql.js": "^1.11.0",
     "uuid": "^11.1.0"

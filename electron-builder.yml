@@ -1,0 +1,58 @@
+appId: com.morph.notes
+productName: Morph
+
+# Directories
+directories:
+  output: dist
+  buildResources: build
+
+# Files to include
+files:
+  - out/**/*
+  - package.json
+
+# Extra resources (WASM files, etc.)
+extraResources:
+  - from: node_modules/sql.js/dist/sql-wasm.wasm
+    to: sql-wasm.wasm
+
+# macOS configuration
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+    - zip
+  icon: resources/icon.icns
+
+# Windows configuration  
+win:
+  target:
+    - nsis
+    - portable
+  icon: resources/icon.ico
+
+# Linux configuration
+linux:
+  category: Office
+  target:
+    - AppImage
+    - deb
+    - rpm
+  icon: resources/icon.png
+
+# macOS DMG specific
+dmg:
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+
+# Windows installer specific
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
