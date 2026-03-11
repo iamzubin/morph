@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { DocumentList } from './features/documents/DocumentList'
 import { Editor } from './features/editor/Editor'
@@ -6,6 +6,7 @@ import { LLMSettings } from './features/settings/LLMSettings'
 import { ToastContainer } from './components/ui/Toast'
 import { ThemeToggle } from './components/ui/ThemeToggle'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { SaveIndicator } from './features/editor/components/SaveIndicator'
 import { useDocumentStore } from './stores/documentStore'
 import { useEditorStore } from './stores/editorStore'
 import type { LLMConfig } from '../shared/types'
@@ -66,11 +67,19 @@ function AppContent(): JSX.Element {
             onClose={() => setShowSettings(false)}
           />
         ) : currentDocument ? (
-          <Editor
-            content={currentDocument.blocks?.[0]?.content?.text || ''}
-            onUpdate={handleEditorUpdate}
-            key={currentDocument.id}
-          />
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 bg-neutral-800">
+              <h1 className="text-sm font-medium text-neutral-200 truncate">
+                {currentDocument.title}
+              </h1>
+              <SaveIndicator />
+            </div>
+            <Editor
+              content={currentDocument.blocks?.[0]?.content?.text || ''}
+              onUpdate={handleEditorUpdate}
+              key={currentDocument.id}
+            />
+          </div>
         ) : (
           <div className="flex-1 flex items-center justify-center">
             <p className="text-neutral-500">Select or create a document to start editing</p>

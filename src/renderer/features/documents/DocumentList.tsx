@@ -1,6 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useDocumentStore } from '../../stores/documentStore'
 import { DocumentCard } from './DocumentCard'
+import { DeleteDocumentDialog } from './DeleteDocumentDialog'
+import type { DocumentSummary } from '../../../shared/types'
 
 export function DocumentList() {
   const {
@@ -13,9 +15,29 @@ export function DocumentList() {
     createDocument
   } = useDocumentStore()
 
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentSummary | null>(null)
+
   useEffect(() => {
     loadDocuments()
   }, [loadDocuments])
+
+  const handleDeleteClick = (id: string) => {
+    const doc = documents.find(d => d.id === id)
+    if (doc) {
+      setDocumentToDelete(doc)
+    }
+  }
+
+  const handleConfirmDelete = async () => {
+    if (documentToDelete) {
+      await deleteDocument(documentToDelete.id)
+      setDocumentToDelete(null)
+    }
+  }
+
+  const handleCancelDelete = () => {
+    setDocumentToDelete(null)
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -40,11 +62,18 @@ export function DocumentList() {
               document={doc}
               isSelected={currentDocument?.id === doc.id}
               onSelect={selectDocument}
-              onDelete={deleteDocument}
+              onDelete={handleDeleteClick}
             />
           ))
         )}
       </div>
+
+      <DeleteDocumentDialog
+        isOpen={documentToDelete !== null}
+        documentTitle={documentToDelete?.title || ''}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+      />
     </div>
   )
 }
