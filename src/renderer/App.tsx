@@ -95,6 +95,8 @@ function AppContent(): JSX.Element {
               content={currentDocument.blocks?.[0]?.content?.text || ''}
               onUpdate={handleEditorUpdate}
               key={currentDocument.id}
+              documentId={currentDocument.id}
+              blockId={currentDocument.blocks?.[0]?.id}
             />
           </div>
         ) : (
