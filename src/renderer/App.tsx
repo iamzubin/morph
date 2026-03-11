@@ -3,6 +3,7 @@ import { Sidebar } from './components/layout/Sidebar'
 import { DocumentList } from './features/documents/DocumentList'
 import { Editor } from './features/editor/Editor'
 import { VersionTimeline } from './features/editor/VersionTimeline'
+import { CommandManager } from './features/commands/CommandManager'
 import { LLMSettings } from './features/settings/LLMSettings'
 import { ToastContainer } from './components/ui/Toast'
 import { ThemeToggle } from './components/ui/ThemeToggle'
@@ -20,6 +21,7 @@ function AppContent() {
   const { openPalette } = useCommandStore()
   const [showSettings, setShowSettings] = useState(false)
   const [showTimeline, setShowTimeline] = useState(false)
+  const [showCommands, setShowCommands] = useState(false)
   const [llmConfig, setLlmConfigState] = useState<LLMConfig>({
     provider: 'ollama',
     baseUrl: 'http://localhost:11434/v1',
@@ -85,6 +87,17 @@ function AppContent() {
       <Sidebar
         footer={
           <div className="p-2 space-y-2">
+            <button
+              onClick={() => setShowCommands(true)}
+              className="w-full px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-sm font-medium rounded flex items-center gap-2 transition-colors"
+              title="Manage Commands"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+              Commands
+            </button>
             <button
               onClick={() => useDocumentStore.getState().setShowTrash(true)}
               className="w-full px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-sm font-medium rounded flex items-center gap-2 transition-colors"
@@ -165,6 +178,10 @@ function AppContent() {
           </div>
         )}
       </main>
+
+      {showCommands && (
+        <CommandManager onClose={() => setShowCommands(false)} />
+      )}
 
       <ToastContainer />
     </div>
