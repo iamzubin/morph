@@ -1140,6 +1140,29 @@ Build .dmg, .exe, .AppImage.
 
 ---
 
+### Task 89: Inline Document Title Editing
+**Dependencies**: Task 58  
+**Modifies**: `src/renderer/features/documents/DocumentCard.tsx`, `src/renderer/features/editor/Editor.tsx`, `src/renderer/App.tsx`
+
+**Issue**: Users cannot rename documents - there's no way to edit the title of a note after creation.
+
+**Requirements**:
+- Add inline editing to document titles in DocumentCard (click to edit)
+- Add editable title field in editor header (when document is open)
+- Auto-save title on blur or Enter key
+- Validate title (non-empty, max length)
+- Update document in database via IPC
+- Refresh document list after rename
+
+**Acceptance Criteria**:
+- [ ] Clicking document title in sidebar allows inline editing
+- [ ] Document title in editor header is editable
+- [ ] Changes save automatically on blur/Enter
+- [ ] Document list updates to show new title
+- [ ] Empty titles show validation error
+
+---
+
 ## Dependency Graph Summary
 
 ```
