@@ -9,17 +9,34 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { SaveIndicator } from './features/editor/components/SaveIndicator'
 import { useDocumentStore } from './stores/documentStore'
 import { useEditorStore } from './stores/editorStore'
+import { useCommandStore } from './stores/commandStore'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import type { LLMConfig } from '../shared/types'
 
 function AppContent(): JSX.Element {
-  const { currentDocument } = useDocumentStore()
+  const { currentDocument, createDocument } = useDocumentStore()
   const { save } = useEditorStore()
+  const { openPalette } = useCommandStore()
   const [showSettings, setShowSettings] = useState(false)
   const [llmConfig, setLlmConfigState] = useState<LLMConfig | null>(null)
 
   useEffect(() => {
     window.api.getLLMConfig().then(setLlmConfigState)
   }, [])
+
+  // Register keyboard shortcuts
+  useKeyboardShortcuts({
+    onSave: () => {
+      // Save is handled automatically by the editor store
+      console.log('[Keyboard] Save shortcut pressed')
+    },
+    onNewDocument: () => {
+      createDocument()
+    },
+    onOpenCommandPalette: () => {
+      openPalette()
+    }
+  })
 
   const handleEditorUpdate = useCallback(
     (html: string) => {
