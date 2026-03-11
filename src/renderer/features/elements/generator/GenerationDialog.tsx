@@ -296,7 +296,53 @@ export function GenerationDialog({ onClose, documentId }: GenerationDialogProps)
               Insert Element
             </button>
           )}
+          <button
+            onClick={() => setShowDebug(!showDebug)}
+            className="px-3 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-300 rounded-lg transition-colors text-sm"
+          >
+            {showDebug ? 'Hide' : 'Debug'}
+          </button>
         </div>
+
+        {showDebug && (
+          <div className="p-4 border-t border-neutral-700 space-y-4">
+            <div>
+              <label className="block text-sm text-neutral-300 mb-2">
+                Manual JSON Input
+              </label>
+              <textarea
+                value={manualJson}
+                onChange={(e) => setManualJson(e.target.value)}
+                placeholder='{"text": "Hello World", "level": 1}'
+                className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded-lg text-neutral-100 font-mono text-xs h-24 resize-none"
+              />
+              <button
+                onClick={handleInsertManual}
+                className="mt-2 px-3 py-1 bg-neutral-700 hover:bg-neutral-600 text-neutral-300 rounded text-sm"
+              >
+                Parse & Preview
+              </button>
+            </div>
+            
+            {debugInfo.prompt && (
+              <div>
+                <label className="block text-sm text-neutral-300 mb-2">System Prompt Sent</label>
+                <pre className="p-3 bg-neutral-900 rounded text-xs text-neutral-400 overflow-x-auto max-h-32">
+                  {debugInfo.prompt}
+                </pre>
+              </div>
+            )}
+            
+            {debugInfo.response && (
+              <div>
+                <label className="block text-sm text-neutral-300 mb-2">Debug Info</label>
+                <div className="p-3 bg-neutral-900 rounded text-xs text-neutral-400">
+                  {debugInfo.response}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
