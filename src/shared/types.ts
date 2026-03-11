@@ -1,0 +1,125 @@
+// Shared types used by both main and renderer processes
+
+// --- Documents ---
+
+export interface Document {
+  id: string
+  title: string
+  created_at: number
+  updated_at: number
+  blocks?: Block[]
+}
+
+export interface DocumentSummary {
+  id: string
+  title: string
+  updated_at: number
+  block_count: number
+}
+
+// --- Blocks ---
+
+export interface Block {
+  id: string
+  document_id: string
+  type: BlockType
+  content: BlockContent
+  order_index: number
+  created_at: number
+  updated_at: number
+}
+
+export type BlockType =
+  | 'paragraph'
+  | 'heading'
+  | 'code'
+  | 'quote'
+  | 'list_item'
+  | 'builder'
+  | 'custom_ui_node'
+
+export interface BlockContent {
+  text?: string
+  language?: string
+  level?: number
+  props?: Record<string, unknown>
+  data?: unknown
+}
+
+// --- Commands ---
+
+export interface UserCommand {
+  id: string
+  trigger: string
+  name: string
+  description?: string
+  script_payload: string
+  returns_ui: boolean
+  created_at: number
+  updated_at: number
+}
+
+export interface Command {
+  trigger: string
+  name: string
+  description?: string
+}
+
+export interface CommandContext {
+  text: string
+  documentId: string
+  blockId: string
+}
+
+export type CommandResult =
+  | { type: 'text'; content: string }
+  | { type: 'ui'; component: string; props: Record<string, unknown> }
+  | { type: 'error'; message: string }
+
+// --- LLM ---
+
+export interface LLMConfig {
+  provider: 'ollama' | 'kimi' | 'openai' | 'custom'
+  apiKey?: string
+  baseUrl: string
+  model: string
+}
+
+export interface LLMOptions {
+  model?: string
+  temperature?: number
+  maxTokens?: number
+  systemPrompt?: string
+}
+
+// --- IPC API ---
+
+export interface MorphAPI {
+  // Document Management
+  getDocument: (id: string) => Promise<Document>
+  getAllDocuments: () => Promise<DocumentSummary[]>
+  createDocument: (title?: string) => Promise<Document>
+  updateDocument: (id: string, updates: Partial<Document>) => Promise<void>
+  deleteDocument: (id: string) => Promise<void>
+  saveBlocks: (docId: string, blocks: Block[]) => Promise<void>
+
+  // Command Engine
+  getSlashCommands: (query: string) => Promise<Command[]>
+  registerCustomCommand: (
+    command: Omit<UserCommand, 'id' | 'created_at' | 'updated_at'>
+  ) => Promise<UserCommand>
+  updateCustomCommand: (id: string, updates: Partial<UserCommand>) => Promise<void>
+  deleteCustomCommand: (id: string) => Promise<void>
+  runCustomCommand: (trigger: string, context: CommandContext) => Promise<CommandResult>
+
+  // LLM
+  getLLMConfig: () => Promise<LLMConfig>
+  setLLMConfig: (config: LLMConfig) => Promise<void>
+  testLLMConnection: () => Promise<{ ok: boolean; error?: string }>
+
+  // System
+  getAppVersion: () => Promise<string>
+  openExternal: (url: string) => Promise<void>
+  getSetting: (key: string) => Promise<string | null>
+  setSetting: (key: string, value: string) => Promise<void>
+}

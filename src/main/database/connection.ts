@@ -1,0 +1,170 @@
+import initSqlJs, { Database } from 'sql.js'
+import { app } from 'electron'
+import { join } from 'path'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
+
+let db: Database | null = null
+let persistTimeout: ReturnType<typeof setTimeout> | null = null
+let dbPath: string = ''
+
+const MIGRATIONS = [
+  // 001: documents
+  `CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_documents_updated ON documents(updated_at DESC);`,
+
+  // 002: blocks
+  `CREATE TABLE IF NOT EXISTS blocks (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    content TEXT NOT NULL,
+    order_index INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_blocks_document ON blocks(document_id, order_index);
+  CREATE INDEX IF NOT EXISTS idx_blocks_type ON blocks(type);`,
+
+  // 003: user_commands
+  `CREATE TABLE IF NOT EXISTS user_commands (
+    id TEXT PRIMARY KEY,
+    trigger_name TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    description TEXT,
+    script_payload TEXT NOT NULL,
+    returns_ui INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_commands_trigger ON user_commands(trigger_name);`,
+
+  // 004: settings
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );`,
+
+  // 005: schema_version tracking
+  `CREATE TABLE IF NOT EXISTS schema_version (
+    version INTEGER PRIMARY KEY
+  );`
+]
+
+export async function initDatabase(): Promise<void> {
+  const SQL = await initSqlJs()
+
+  const userDataPath = app.getPath('userData')
+  mkdirSync(userDataPath, { recursive: true })
+  dbPath = join(userDataPath, 'morph.db')
+
+  if (existsSync(dbPath)) {
+    const fileBuffer = readFileSync(dbPath)
+    db = new SQL.Database(fileBuffer)
+  } else {
+    db = new SQL.Database()
+  }
+
+  // Enable foreign keys
+  db.run('PRAGMA foreign_keys = ON;')
+
+  // Run migrations
+  runMigrations()
+
+  // Initial persist
+  persistDatabase()
+}
+
+function runMigrations(): void {
+  if (!db) return
+
+  // Get current version
+  let currentVersion = 0
+  try {
+    const result = db.exec('SELECT MAX(version) as v FROM schema_version')
+    if (result.length > 0 && result[0].values.length > 0 && result[0].values[0][0] !== null) {
+      currentVersion = result[0].values[0][0] as number
+    }
+  } catch {
+    // Table doesn't exist yet, run all migrations
+  }
+
+  for (let i = currentVersion; i < MIGRATIONS.length; i++) {
+    const statements = MIGRATIONS[i].split(';').filter((s) => s.trim().length > 0)
+    for (const statement of statements) {
+      db.run(statement + ';')
+    }
+    // Only record version if schema_version table exists (after migration 4)
+    if (i >= 4 || currentVersion > 0) {
+      try {
+        db.run('INSERT OR REPLACE INTO schema_version (version) VALUES (?)', [i + 1])
+      } catch {
+        // schema_version table not created yet
+      }
+    }
+  }
+
+  // Record final version
+  try {
+    db.run('INSERT OR REPLACE INTO schema_version (version) VALUES (?)', [MIGRATIONS.length])
+  } catch {
+    // ignore if table doesn't exist
+  }
+
+  persistDatabase()
+}
+
+export function getDatabase(): Database {
+  if (!db) {
+    throw new Error('Database not initialized. Call initDatabase() first.')
+  }
+  return db
+}
+
+export function persistDatabase(): void {
+  if (!db || !dbPath) return
+
+  // Debounce disk writes to avoid excessive I/O
+  if (persistTimeout) {
+    clearTimeout(persistTimeout)
+  }
+
+  persistTimeout = setTimeout(() => {
+    if (!db || !dbPath) return
+    const data = db.export()
+    const buffer = Buffer.from(data)
+    writeFileSync(dbPath, buffer)
+  }, 100)
+}
+
+export function persistDatabaseSync(): void {
+  if (!db || !dbPath) return
+  if (persistTimeout) {
+    clearTimeout(persistTimeout)
+    persistTimeout = null
+  }
+  const data = db.export()
+  const buffer = Buffer.from(data)
+  writeFileSync(dbPath, buffer)
+}
+
+export function closeDatabase(): void {
+  if (persistTimeout) {
+    clearTimeout(persistTimeout)
+    persistTimeout = null
+  }
+
+  if (db && dbPath) {
+    // Final sync persist before closing
+    const data = db.export()
+    const buffer = Buffer.from(data)
+    writeFileSync(dbPath, buffer)
+    db.close()
+    db = null
+  }
+}
