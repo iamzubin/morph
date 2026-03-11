@@ -294,6 +294,149 @@ export function CustomElementRenderer(props: ElementProps) {
   )
 }
 
+export function RSSRenderer(props: ElementProps) {
+  const { properties } = props
+  const url = (properties?.url as string) || ''
+  const title = (properties?.title as string) || 'RSS Feed'
+  const maxItems = (properties?.maxItems as number) || 5
+
+  const [items, setItems] = useState<{ title: string; link: string }[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!url) return
+
+    const fetchRSS = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await fetch(
+          `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&count=${maxItems}`
+        )
+        const data = await response.json()
+        if (data.status === 'ok') {
+          setItems(data.items || [])
+        } else {
+          setError('Failed to fetch feed')
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchRSS()
+  }, [url, maxItems])
+
+  if (!url) {
+    return (
+      <div className="bg-neutral-800 rounded-lg p-4 my-3">
+        <span className="text-neutral-500">Configure RSS feed URL</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-neutral-800 rounded-lg p-4 my-3">
+      <h4 className="text-sm font-medium text-neutral-200 mb-3">{title}</h4>
+      {loading && <div className="text-neutral-500 text-sm">Loading feed...</div>}
+      {error && <div className="text-red-400 text-sm">{error}</div>}
+      {items.length > 0 && (
+        <ul className="space-y-2">
+          {items.map((item, i) => (
+            <li key={i}>
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:underline text-sm block truncate"
+              >
+                {item.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+export function WeatherRenderer(props: ElementProps) {
+  const { properties } = props
+  const location = (properties?.location as string) || ''
+  const unit = (properties?.unit as string) || 'celsius'
+
+  const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!location) return
+
+    const fetchWeather = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await fetch(
+          `https://wttr.in/${encodeURIComponent(location)}?format=j1`
+        )
+        const data = await response.json()
+        if (data.current_condition?.[0]) {
+          const c = data.current_condition[0]
+          setWeather({
+            temp: unit === 'fahrenheit' 
+              ? Math.round((parseInt(c.temp_C) * 9/5) + 32)
+              : parseInt(c.temp_C),
+            condition: c.weatherDesc?.[0]?.value || 'Unknown',
+            icon: c.weatherIconUrl?.[0]?.value || ''
+          })
+        } else {
+          setError('Location not found')
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchWeather()
+  }, [location, unit])
+
+  if (!location) {
+    return (
+      <div className="bg-neutral-800 rounded-lg p-4 my-3">
+        <span className="text-neutral-500">Configure weather location</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-neutral-800 rounded-lg p-4 my-3">
+      <h4 className="text-sm font-medium text-neutral-200 mb-2">{location}</h4>
+      {loading && <div className="text-neutral-500 text-sm">Loading weather...</div>}
+      {error && <div className="text-red-400 text-sm">{error}</div>}
+      {weather && (
+        <div className="flex items-center gap-3">
+          {weather.icon && (
+            <img src={weather.icon} alt={weather.condition} className="w-10 h-10" />
+          )}
+          <div>
+            <div className="text-2xl font-bold text-neutral-100">
+              {weather.temp}°{unit === 'fahrenheit' ? 'F' : 'C'}
+            </div>
+            <div className="text-sm text-neutral-400">{weather.condition}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+import { useState, useEffect } from 'react'
+
 // Register all built-in renderers
 elementRegistry.register({
   type: 'paragraph',
@@ -473,6 +616,37 @@ elementRegistry.register({
     }
   },
   render: (props: ElementProps) => <CustomElementRenderer {...props} />,
+  sandbox: 'iframe',
+  allowFetch: true
+})
+
+elementRegistry.register({
+  type: 'rss',
+  category: 'embed',
+  schema: {
+    type: 'object',
+    properties: {
+      url: { type: 'string', description: 'RSS feed URL' },
+      title: { type: 'string' },
+      maxItems: { type: 'number', minimum: 1, maximum: 20 }
+    }
+  },
+  render: (props: ElementProps) => <RSSRenderer {...props} />,
+  sandbox: 'iframe',
+  allowFetch: true
+})
+
+elementRegistry.register({
+  type: 'weather',
+  category: 'embed',
+  schema: {
+    type: 'object',
+    properties: {
+      location: { type: 'string' },
+      unit: { type: 'string', enum: ['celsius', 'fahrenheit'] }
+    }
+  },
+  render: (props: ElementProps) => <WeatherRenderer {...props} />,
   sandbox: 'iframe',
   allowFetch: true
 })

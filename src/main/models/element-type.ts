@@ -176,6 +176,37 @@ const BUILT_IN_ELEMENTS: Omit<ElementType, 'id' | 'created_at' | 'updated_at'>[]
     renderer_code: 'CustomElementRenderer',
     sandbox_mode: 'iframe' as SandboxMode,
     fetch_enabled: true
+  },
+  {
+    name: 'rss',
+    category: 'embed' as ElementCategory,
+    schema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'RSS feed URL' },
+        title: { type: 'string', description: 'Feed title' },
+        maxItems: { type: 'number', minimum: 1, maximum: 20, default: 5 }
+      },
+      required: ['url']
+    },
+    renderer_code: 'RSSRenderer',
+    sandbox_mode: 'iframe' as SandboxMode,
+    fetch_enabled: true
+  },
+  {
+    name: 'weather',
+    category: 'embed' as ElementCategory,
+    schema: {
+      type: 'object',
+      properties: {
+        location: { type: 'string', description: 'City name or coordinates' },
+        unit: { type: 'string', enum: ['celsius', 'fahrenheit'], default: 'celsius' }
+      },
+      required: ['location']
+    },
+    renderer_code: 'WeatherRenderer',
+    sandbox_mode: 'iframe' as SandboxMode,
+    fetch_enabled: true
   }
 ]
 
