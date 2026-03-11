@@ -13,7 +13,7 @@ import { useDocumentStore } from './stores/documentStore'
 import { useEditorStore } from './stores/editorStore'
 import { useCommandStore } from './stores/commandStore'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
-import type { LLMConfig } from '../shared/types'
+import type { LLMConfig, CustomElement } from '../shared/types'
 
 function AppContent() {
   const { currentDocument, createDocument } = useDocumentStore()
@@ -22,6 +22,8 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false)
   const [showTimeline, setShowTimeline] = useState(false)
   const [showCommands, setShowCommands] = useState(false)
+  const [showElements, setShowElements] = useState(false)
+  const [elements, setElements] = useState<CustomElement[]>([])
   const [llmConfig, setLlmConfigState] = useState<LLMConfig>({
     provider: 'ollama',
     baseUrl: 'http://localhost:11434/v1',
@@ -40,6 +42,14 @@ function AppContent() {
       .catch(err => console.error('Failed to load LLM config:', err))
       .finally(() => setIsLoadingConfig(false))
   }, [])
+
+  useEffect(() => {
+    if (currentDocument?.id && showElements) {
+      window.api.getCustomElements(currentDocument.id)
+        .then(setElements)
+        .catch(err => console.error('Failed to load elements:', err))
+    }
+  }, [currentDocument?.id, showElements])
 
   const handleCloseDocument = useCallback(() => {
     if (currentDocument) {
@@ -87,6 +97,19 @@ function AppContent() {
       <Sidebar
         footer={
           <div className="p-2 space-y-2">
+            <button
+              onClick={() => setShowElements(true)}
+              className="w-full px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-sm font-medium rounded flex items-center gap-2 transition-colors"
+              title="View Elements"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+              </svg>
+              Elements
+            </button>
             <button
               onClick={() => setShowCommands(true)}
               className="w-full px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-sm font-medium rounded flex items-center gap-2 transition-colors"
@@ -181,6 +204,55 @@ function AppContent() {
 
       {showCommands && (
         <CommandManager onClose={() => setShowCommands(false)} />
+      )}
+
+      {showElements && (
+        <div className="absolute left-64 top-0 bottom-0 w-80 bg-neutral-800 border-r border-neutral-700 flex flex-col z-40">
+          <div className="flex items-center justify-between p-4 border-b border-neutral-700">
+            <h2 className="text-lg font-medium text-neutral-100">Elements</h2>
+            <button
+              onClick={() => setShowElements(false)}
+              className="text-neutral-400 hover:text-neutral-200"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            {!currentDocument ? (
+              <p className="text-neutral-500 text-sm">Open a document to see elements</p>
+            ) : elements.length === 0 ? (
+              <div className="text-center">
+                <p className="text-neutral-500 text-sm mb-4">No elements yet</p>
+                <p className="text-neutral-600 text-xs">Use <code className="bg-neutral-700 px-1 rounded">/generate</code> in the editor to create elements</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {elements.map((el) => (
+                  <div key={el.id} className="p-3 bg-neutral-900 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs text-blue-400 uppercase">{el.element_type_id}</span>
+                      <button
+                        onClick={() => {
+                          window.api.deleteCustomElement(el.id).then(() => {
+                            setElements(elements.filter(e => e.id !== el.id))
+                          })
+                        }}
+                        className="text-xs text-neutral-500 hover:text-red-400"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    <pre className="text-xs text-neutral-400 overflow-x-auto max-h-32">
+                      {JSON.stringify(el.properties, null, 2).slice(0, 500)}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       <ToastContainer />

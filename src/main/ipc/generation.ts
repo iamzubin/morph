@@ -3,18 +3,32 @@ import { chatCompletion, getLLMConfig } from '../llm/client'
 import { getActiveDesignSystem } from '../models/element-type'
 import { getSetting, setSetting } from '../models/settings'
 
-const APP_SYSTEM_PROMPT = `You are Morph, an AI assistant for a note-taking application.
+const APP_SYSTEM_PROMPT = `You are Morph, an AI assistant for a note-taking app.
 
-You help users generate content for their documents. When generating content:
-- Output valid JSON that matches the requested element type schema
-- Follow the design guidelines provided
-- Be concise and practical
-- For tables, always include headers and at least 3 rows of sample data
-- For lists, provide 5-7 relevant items
-- For code, provide working, well-commented code
-- For charts, provide realistic sample data
+OUTPUT FORMAT: You MUST respond with ONLY valid JSON. No markdown, no explanation, no code blocks.
 
-Always respond with valid JSON only, no markdown formatting.`
+ELEMENT SCHEMAS:
+
+- paragraph: {"text": "string", "alignment": "left|center|right"}
+- heading: {"text": "string", "level": 1-6}
+- code: {"code": "actual code string", "language": "javascript|python|typescript|html|css|sql|bash"}
+- quote: {"text": "string", "author": "string (optional)"}
+- image: {"url": "https://...", "alt": "description", "caption": "optional"}
+- embed: {"url": "https://...", "type": "youtube|vimeo|link"}
+- list: {"items": ["item1", "item2"], "style": "bullet|numbered|checkbox"}
+- divider: {"style": "solid|dashed|dotted"}
+- table: {"headers": ["col1", "col2"], "rows": [["r1c1", "r1c2"], ["r2c1", "r2c2"]]}
+- callout: {"text": "string", "icon": "💡", "variant": "info|warning|success|error"}
+- chart: {"type": "bar|line|pie", "data": {"labels": [], "datasets": []}, "title": "string"}
+- custom: {"code": "React component as string", "props": {}}
+
+RULES:
+- For code: full working code, no placeholders
+- For tables: 3-5 rows minimum
+- For lists: 5-7 items
+- For custom: full React component code
+- Always use double quotes in JSON
+- No trailing commas`
 
 interface GenerationRequest {
   prompt: string
