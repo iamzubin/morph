@@ -1,39 +1,93 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { Sidebar } from './components/layout/Sidebar'
+import { DocumentList } from './features/documents/DocumentList'
+import { Editor } from './features/editor/Editor'
+import { LLMSettings } from './features/settings/LLMSettings'
+import { ToastContainer } from './components/ui/Toast'
+import { ThemeToggle } from './components/ui/ThemeToggle'
+import { ThemeProvider } from './contexts/ThemeContext'
+import { useDocumentStore } from './stores/documentStore'
+import { useEditorStore } from './stores/editorStore'
+import type { LLMConfig } from '../shared/types'
 
-function App(): JSX.Element {
-  const [ready, setReady] = useState(false)
+function AppContent(): JSX.Element {
+  const { currentDocument } = useDocumentStore()
+  const { save } = useEditorStore()
+  const [showSettings, setShowSettings] = useState(false)
+  const [llmConfig, setLlmConfigState] = useState<LLMConfig | null>(null)
 
   useEffect(() => {
-    setReady(true)
+    window.api.getLLMConfig().then(setLlmConfigState)
   }, [])
 
-  if (!ready) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-white dark:bg-gray-950">
-        <p className="text-gray-400">Loading...</p>
-      </div>
-    )
+  const handleEditorUpdate = useCallback(
+    (html: string) => {
+      if (currentDocument) {
+        save(currentDocument.id, html)
+      }
+    },
+    [currentDocument, save]
+  )
+
+  const handleSaveLLMConfig = async (config: LLMConfig) => {
+    await window.api.setLLMConfig(config)
+    setLlmConfigState(config)
+  }
+
+  const handleTestLLM = async () => {
+    return window.api.testLLMConnection()
   }
 
   return (
-    <div className="h-screen flex bg-white dark:bg-gray-950">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-gray-200 dark:border-gray-800 flex flex-col">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-800">
-          <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Morph</h1>
+    <div className="h-screen flex bg-neutral-900 text-neutral-100">
+      <Sidebar>
+        <DocumentList />
+        <div className="border-t border-neutral-700 p-2 flex items-center justify-between">
+          <button
+            onClick={() => setShowSettings(true)}
+            className="p-2 text-neutral-400 hover:text-neutral-100 hover:bg-neutral-700 rounded transition-colors"
+            title="LLM Settings"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+          <ThemeToggle />
         </div>
-        <div className="flex-1 overflow-y-auto p-2">
-          <p className="text-sm text-gray-400 p-2">No documents yet</p>
-        </div>
-      </aside>
+      </Sidebar>
 
-      {/* Editor */}
-      <main className="flex-1 flex flex-col">
-        <div className="flex-1 max-w-3xl mx-auto w-full p-8">
-          <p className="text-gray-400">Select or create a document to start editing</p>
-        </div>
+      <main className="flex-1 flex flex-col overflow-hidden">
+        {showSettings && llmConfig ? (
+          <LLMSettings
+            config={llmConfig}
+            onSave={handleSaveLLMConfig}
+            onTest={handleTestLLM}
+            onClose={() => setShowSettings(false)}
+          />
+        ) : currentDocument ? (
+          <Editor
+            content={currentDocument.blocks?.[0]?.content?.text || ''}
+            onUpdate={handleEditorUpdate}
+            key={currentDocument.id}
+          />
+        ) : (
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-neutral-500">Select or create a document to start editing</p>
+          </div>
+        )}
       </main>
+
+      <ToastContainer />
     </div>
+  )
+}
+
+function App(): JSX.Element {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   )
 }
 
