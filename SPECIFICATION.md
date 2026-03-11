@@ -21,6 +21,9 @@ Type `/` to access commands, or create your own custom tools with JavaScript. Wa
 🤖 **AI-Powered**  
 Connect to any LLM provider (OpenAI, Kimi, Ollama, Google AI Studio) and use AI directly in your custom commands.
 
+🧩 **AI-Generated Elements**  
+Like Notion, every element (paragraph, table, chart, embed) is a database element. Use AI to generate them: type `/generate table` and describe what you want. Iterate through variations, view and edit the code, or let AI improve it automatically.
+
 🔒 **Local-First**  
 All your data stays on your computer in a SQLite database. No cloud required, no subscription needed.
 
@@ -48,6 +51,23 @@ Works on macOS, Windows, and Linux.
 1. Select any text in your document
 2. Type `/my-tool` and press Enter
 3. Your tool runs and inserts the result
+
+### AI-Generated Elements
+
+Like Notion, every element in Morph is a database element that can be AI-generated:
+
+1. Type `/generate [type]` — e.g., `/generate table`, `/generate chart`
+2. Describe what you want in the prompt
+3. See 3 variations generated in real-time
+4. Pick the one you like, or edit the code directly
+5. Elements can fetch data from the internet (with permission)
+6. If something breaks, AI auto-repairs up to 3 times
+
+**Custom elements can:**
+- Fetch live data (weather, stocks, APIs)
+- Access document properties
+- Call AI to improve themselves
+- Store data persistently
 
 ---
 

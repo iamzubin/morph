@@ -1,6 +1,8 @@
 # Morph Implementation Tasks
 
-Complete breakdown of 87 atomic implementation tasks for the Morph notes application.
+Complete breakdown of 120+ atomic implementation tasks for the Morph notes application.
+
+> **Note**: This spec describes Morph as a Notion-style, AI-extensible platform where every element (paragraph, heading, image, embed, custom component) is stored as a database element that can be generated, customized, and iterated upon using AI. See [AI_SPEC.md](./AI_SPEC.md) for detailed technical implementation.
 
 ## Stack Summary
 
@@ -1163,7 +1165,799 @@ Build .dmg, .exe, .AppImage.
 
 ---
 
-## Dependency Graph Summary
+## Phase 20: Element System Database Schema (Tasks 90-95)
+
+### Task 90: Database Schema - Element Types Table
+**Dependencies**: Task 10  
+**Creates**: `src/main/database/connection.ts` (add migration)
+
+Add migration for element_types table:
+```sql
+CREATE TABLE element_types (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  schema TEXT NOT NULL,
+  renderer_code TEXT NOT NULL,
+  sandbox_mode TEXT DEFAULT 'none',
+  fetch_enabled INTEGER DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+```
+
+**Acceptance Criteria**:
+- [ ] Migration runs successfully
+- [ ] Built-in element types seeded (paragraph, heading, image, embed, etc.)
+
+---
+
+### Task 91: Database Schema - Custom Elements Table
+**Dependencies**: Task 90  
+**Creates**: Migration for custom_elements table
+
+```sql
+CREATE TABLE custom_elements (
+  id TEXT PRIMARY KEY,
+  element_type_id TEXT NOT NULL,
+  document_id TEXT NOT NULL,
+  properties TEXT NOT NULL,
+  position_x INTEGER,
+  position_y INTEGER,
+  width INTEGER,
+  height INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  FOREIGN KEY (element_type_id) REFERENCES element_types(id),
+  FOREIGN KEY (document_id) REFERENCES documents(id)
+);
+```
+
+**Acceptance Criteria**:
+- [ ] Elements can be created and linked to documents
+- [ ] Properties stored as JSON
+
+---
+
+### Task 92: Database Schema - Element Variations Table
+**Dependencies**: Task 91  
+**Creates**: Migration for element_variations table
+
+```sql
+CREATE TABLE element_variations (
+  id TEXT PRIMARY KEY,
+  element_id TEXT NOT NULL,
+  code TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  properties TEXT NOT NULL,
+  is_selected INTEGER DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+```
+
+**Acceptance Criteria**:
+- [ ] Multiple variations can be stored per element
+- [ ] Can mark one as selected
+
+---
+
+### Task 93: Database Schema - Design Systems Table
+**Dependencies**: Task 92  
+**Creates**: Migration for design_systems table
+
+```sql
+CREATE TABLE design_systems (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  is_active INTEGER DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+```
+
+**Acceptance Criteria**:
+- [ ] Design system prompts can be stored
+- [ ] Can mark one as active
+
+---
+
+### Task 94: Seed Built-in Element Types
+**Dependencies**: Task 93  
+**Creates**: `src/main/models/element-type.ts`
+
+Create model with seed data for built-in elements:
+- paragraph
+- heading (h1-h6)
+- code
+- quote
+- image
+- embed (YouTube, etc.)
+- list (bullet, numbered, checkbox)
+- divider
+- table
+- callout
+
+**Acceptance Criteria**:
+- [ ] All built-in types registered on first run
+- [ ] Each has proper schema and renderer
+
+---
+
+### Task 95: Element Type Model
+**Dependencies**: Task 94  
+**Creates**: `src/main/models/element-type.ts`
+
+Implement CRUD for element types:
+- getElementType(id)
+- getElementTypeByName(name)
+- getAllElementTypes()
+- createCustomElementType()
+- updateElementType()
+
+**Acceptance Criteria**:
+- [ ] Can query all element types
+- [ ] Custom types can be created
+
+---
+
+## Phase 21: Element Registry & Rendering (Tasks 96-105)
+
+### Task 96: Element Registry System
+**Dependencies**: Task 95  
+**Creates**: `src/renderer/features/elements/registry.ts`
+
+Create registry pattern for element rendering:
+```typescript
+interface ElementRenderer {
+  type: string;
+  category: 'text' | 'media' | 'embed' | 'custom';
+  schema: JSONSchema;
+  render(props: ElementProps): React.ReactNode;
+  sandbox?: 'none' | 'iframe' | 'vm';
+  allowFetch?: boolean;
+}
+
+const elementRegistry = new Map<string, ElementRenderer>();
+```
+
+**Acceptance Criteria**:
+- [ ] Built-in elements registered
+- [ ] Custom elements can be added
+- [ ] Renderer looks up by type
+
+---
+
+### Task 97: Built-in Element Renderers
+**Dependencies**: Task 96  
+**Creates**: `src/renderer/features/elements/renderers/*.tsx`
+
+Implement React components for all built-in types:
+- ParagraphRenderer
+- HeadingRenderer
+- CodeRenderer
+- ImageRenderer
+- EmbedRenderer
+- ListRenderer
+- TableRenderer
+- CalloutRenderer
+
+**Acceptance Criteria**:
+- [ ] All built-in elements render correctly
+- [ ] Follow design system styles
+
+---
+
+### Task 98: Element Renderer Hook
+**Dependencies**: Task 97  
+**Creates**: `src/renderer/hooks/useElementRenderer.ts`
+
+Create hook that resolves element type to renderer:
+```typescript
+function useElementRenderer(elementTypeId: string) {
+  const type = useSelector(state => state.elements.types[elementTypeId]);
+  const renderer = useMemo(() => 
+    elementRegistry.get(type.name), 
+    [type]
+  );
+  return renderer;
+}
+```
+
+**Acceptance Criteria**:
+- [ ] Returns correct renderer for element type
+- [ ] Handles unknown types gracefully
+
+---
+
+### Task 99: Document Element Loader
+**Dependencies**: Task 98  
+**Modifies**: Document loading to include custom elements
+
+Update document model and IPC to load custom_elements alongside blocks:
+- Query elements when loading document
+- Include element properties in response
+- Maintain order via position fields
+
+**Acceptance Criteria**:
+- [ ] Custom elements load with document
+- [ ] Order preserved from database
+
+---
+
+### Task 100: Hybrid Document Renderer
+**Dependencies**: Task 99  
+**Modifies**: Editor component to support both TipTap and custom elements
+
+Update Editor to render:
+- TipTap for text-based blocks
+- Custom element components for custom_elements
+
+**Acceptance Criteria**:
+- [ ] Standard blocks use TipTap
+- [ ] Custom elements render via registry
+- [ ] Seamless integration
+
+---
+
+### Task 101: Design System Prompt Extraction
+**Dependencies**: Task 100  
+**Creates**: `src/renderer/features/elements/designSystem.ts`
+
+Extract current design tokens for AI generation:
+```typescript
+function extractDesignTokens(): string {
+  // Extract colors, typography, spacing from Tailwind
+  // Return formatted prompt for LLM
+}
+```
+
+**Acceptance Criteria**:
+- [ ] Extracts color palette
+- [ ] Extracts typography system
+- [ ] Extracts spacing conventions
+
+---
+
+### Task 102: Default Design System Prompt
+**Dependencies**: Task 101  
+**Modifies**: Seed data for default design system
+
+Create comprehensive default prompt that AI uses:
+- Design principles
+- Color usage
+- Typography rules
+- Component patterns
+- Accessibility guidelines
+
+**Acceptance Criteria**:
+- [ ] Stored in design_systems table
+- [ ] Used as default for generation
+
+---
+
+### Task 103: IPC Handlers - Element Management
+**Dependencies**: Task 102  
+**Creates**: `src/main/ipc/elements.ts`
+
+Register IPC handlers:
+- get-element-types
+- get-custom-elements (by document)
+- create-custom-element
+- update-custom-element
+- delete-custom-element
+
+**Acceptance Criteria**:
+- [ ] All CRUD operations work via IPC
+
+---
+
+### Task 104: IPC Handlers - Design Systems
+**Dependencies**: Task 103  
+**Modifies**: `src/main/ipc/elements.ts`
+
+Add handlers:
+- get-design-systems
+- set-active-design-system
+- create-design-system
+
+**Acceptance Criteria**:
+- [ ] Can manage design systems
+- [ ] Active system used for generation
+
+---
+
+### Task 105: Preload - Element API
+**Dependencies**: Task 104  
+**Modifies**: `src/preload/index.ts`
+
+Expose element methods:
+- getElementTypes()
+- getCustomElements(documentId)
+- createCustomElement(element)
+- updateCustomElement(id, updates)
+- deleteCustomElement(id)
+- getDesignSystems()
+- setActiveDesignSystem(id)
+
+**Acceptance Criteria**:
+- [ ] All methods callable from renderer
+
+---
+
+## Phase 22: AI Generation UI (Tasks 106-112)
+
+### Task 106: Generation Dialog Component
+**Dependencies**: Task 105  
+**Creates**: `src/renderer/features/elements/generator/GenerationDialog.tsx`
+
+Create modal dialog for AI generation:
+- Text input for prompt
+- Element type selector
+- Generate button
+- Loading state
+
+**Acceptance Criteria**:
+- [ ] Dialog opens from slash command
+- [ ] Prompt input works
+- [ ] Type selection works
+
+---
+
+### Task 107: Variation Selector UI
+**Dependencies**: Task 106  
+**Creates**: `src/renderer/features/elements/generator/VariationSelector.tsx`
+
+Show multiple AI-generated variations:
+- Tab interface (1, 2, 3...)
+- Preview of each variation
+- Select to use
+
+**Acceptance Criteria**:
+- [ ] Shows 3 variations by default
+- [ ] Can switch between variations
+- [ ] Selection works
+
+---
+
+### Task 108: Code View Panel
+**Dependencies**: Task 107  
+**Creates**: `src/renderer/features/elements/generator/CodeViewPanel.tsx`
+
+Show generated code:
+- Syntax highlighted code display
+- Editable textarea
+- Sandbox settings toggle (allow fetch)
+
+**Acceptance Criteria**:
+- [ ] Code is readable
+- [ ] Can toggle fetch permission
+- [ ] Edit works
+
+---
+
+### Task 109: Generation Service
+**Dependencies**: Task 108  
+**Creates**: `src/renderer/services/elementGenerator.ts`
+
+Implement generation logic:
+```typescript
+async function generateElement(
+  prompt: string,
+  type: string,
+  designSystem: DesignSystem
+): Promise<ElementVariation[]> {
+  // Call LLM with design system
+  // Parse response
+  // Return variations
+}
+```
+
+**Acceptance Criteria**:
+- [ ] Generates valid code
+- [ ] Uses design system
+- [ ] Returns multiple variations
+
+---
+
+### Task 110: Auto-Validation
+**Dependencies**: Task 109  
+**Modifies**: Generation service
+
+Validate generated code:
+- Syntax check
+- Security scan (no dangerous APIs)
+- Render test in sandbox
+
+Retry up to 3 times on failure with error context.
+
+**Acceptance Criteria**:
+- [ ] Invalid code caught
+- [ ] Auto-retry works
+- [ ] Shows helpful errors
+
+---
+
+### Task 111: Slash Command - /generate
+**Dependencies**: Task 110  
+**Modifies**: Slash command palette
+
+Add `/generate [type]` command:
+- Opens generation dialog
+- Pre-selects element type
+- Passes context to generation service
+
+**Acceptance Criteria**:
+- [ ] Command appears in slash palette
+- [ ] Opens generation dialog
+
+---
+
+### Task 112: Insert Generated Element
+**Dependencies**: Task 111  
+**Modifies**: Generation dialog
+
+Insert selected variation into document:
+- Create custom_element record
+- Render in document
+- Save to database
+
+**Acceptance Criteria**:
+- [ ] Element appears in document
+- [ ] Persists after reload
+
+---
+
+## Phase 23: Iframe Sandboxing (Tasks 113-118)
+
+### Task 113: Iframe Renderer Component
+**Dependencies**: Task 112  
+**Creates**: `src/renderer/features/elements/renderers/SandboxedElement.tsx`
+
+Create secure iframe wrapper:
+```typescript
+function SandboxedElement({
+  code,
+  allowFetch,
+  documentId,
+  elementId
+}: Props) {
+  const src = useElementRenderUrl(elementId);
+  
+  return (
+    <iframe
+      src={src}
+      sandbox={allowFetch 
+        ? "allow-scripts allow-same-origin allow-fetch"
+        : "allow-scripts"}
+      className="w-full"
+    />
+  );
+}
+```
+
+**Acceptance Criteria**:
+- [ ] Iframe renders
+- [ ] Sandbox restrictions applied
+- [ ] Allow fetch toggle works
+
+---
+
+### Task 114: Element Render Endpoint
+**Dependencies**: Task 113  
+**Creates**: `src/main/ipc/elements.ts` (add endpoint)
+
+Serve element HTML for iframe:
+- Inject design system CSS
+- Include element code
+- Setup postMessage bridge
+
+**Acceptance Criteria**:
+- [ ] Endpoint returns valid HTML
+- [ ] CSS injected correctly
+
+---
+
+### Task 115: PostMessage Bridge
+**Dependencies**: Task 114  
+**Creates**: `src/renderer/features/elements/bridge.ts`
+
+Implement bidirectional communication:
+- App -> Iframe: init, update, style changes
+- Iframe -> App: events, property changes
+
+```typescript
+interface ElementMessage {
+  type: 'init' | 'update' | 'event' | 'error';
+  payload: unknown;
+}
+```
+
+**Acceptance Criteria**:
+- [ ] Messages sent from app to iframe
+- [ ] Messages received from iframe
+- [ ] Events handled correctly
+
+---
+
+### Task 116: Element Context API
+**Dependencies**: Task 115  
+**Modifies**: Iframe bridge to expose context
+
+Expose to custom elements:
+- document (id, title, properties)
+- element (id, properties, setProperty)
+- llm (for self-improvement)
+- fetch (if enabled)
+- storage (element-specific)
+
+**Acceptance Criteria**:
+- [ ] Context available in iframe
+- [ ] Elements can access document data
+
+---
+
+### Task 117: Fetch Proxy for Elements
+**Dependencies**: Task 116  
+**Modifies**: Main process to handle element fetch requests
+
+Route fetch requests through main process:
+- Validate URLs (same-origin or whitelisted)
+- Apply rate limiting
+- Return responses to iframe
+
+**Acceptance Criteria**:
+- [ ] Elements can fetch when enabled
+- [ ] URLs validated
+- [ ] Rate limited
+
+---
+
+### Task 118: Element Storage API
+**Dependencies**: Task 117  
+**Creates**: Storage for element-specific data
+
+Allow elements to persist data:
+- get(key), set(key, value)
+- Stored in SQLite
+- Scoped to element_id
+
+**Acceptance Criteria**:
+- [ ] Elements can store data
+- [ ] Data persists across sessions
+
+---
+
+## Phase 24: Element Iteration & Refinement (Tasks 119-124)
+
+### Task 119: Variation Storage
+**Dependencies**: Task 118  
+**Modifies**: Element saving to store variations
+
+When generating, store all variations:
+- Save each to element_variations
+- Mark selected as active
+- Keep history for undo
+
+**Acceptance Criteria**:
+- [ ] All variations saved
+- [ ] Can switch between them
+
+---
+
+### Task 120: Iteration UI
+**Dependencies**: Task 119  
+**Creates**: `src/renderer/features/elements/components/ElementToolbar.tsx`
+
+Add toolbar to elements:
+- Regenerate button
+- View variations
+- Edit code
+- Settings
+
+**Acceptance Criteria**:
+- [ ] Toolbar appears on hover
+- [ ] All actions work
+
+---
+
+### Task 121: Code Editor Integration
+**Dependencies**: Task 120  
+**Modifies**: Code view panel
+
+Make code editable:
+- Monaco or CodeMirror editor
+- Syntax highlighting
+- Auto-save on change
+
+**Acceptance Criteria**:
+- [ ] Code is editable
+- [ ] Changes reflect in preview
+
+---
+
+### Task 122: Self-Improvement API
+**Dependencies**: Task 121  
+**Creates**: Element can call LLM to improve itself
+
+Add to element context:
+```typescript
+element.improve(prompt: string): Promise<string>
+```
+
+Uses current code + prompt to regenerate.
+
+**Acceptance Criteria**:
+- [ ] Elements can improve themselves
+- [ ] Changes saved
+
+---
+
+### Task 123: Error Boundary & Recovery
+**Dependencies**: Task 122  
+**Creates**: Error handling for broken elements
+
+Wrap elements in error boundary:
+- Catch render errors
+- Show error UI with "Regenerate" button
+- Log error for debugging
+
+**Acceptance Criteria**:
+- [ ] Broken elements don't crash app
+- [ ] User can regenerate
+
+---
+
+### Task 124: Design System Editor
+**Dependencies**: Task 123  
+**Creates**: `src/renderer/features/settings/DesignSystemEditor.tsx`
+
+UI to create/edit design systems:
+- Prompt editor
+- Preview
+- Set as active
+
+**Acceptance Criteria**:
+- [ ] Can create custom design system
+- [ ] Used for generation
+
+---
+
+## Phase 25: Integration & Polish (Tasks 125-130)
+
+### Task 125: Element Properties Panel
+**Dependencies**: Task 124  
+**Creates**: Side panel to edit element properties
+
+Show when element selected:
+- Property inputs based on schema
+- Real-time preview update
+
+**Acceptance Criteria**:
+- [ ] Properties editable
+- [ ] Changes reflect immediately
+
+---
+
+### Task 126: Drag & Drop Reordering
+**Dependencies**: Task 125  
+**Creates**: Reorder elements within document
+
+Allow drag to reorder:
+- Visual feedback
+- Database update on drop
+
+**Acceptance Criteria**:
+- [ ] Elements can be reordered
+- [ ] Order persists
+
+---
+
+### Task 127: Element Templates
+**Dependencies**: Task 126  
+**Creates**: Save/load element templates
+
+Save element as template:
+- Store in element_types
+- Available in /generate
+
+**Acceptance Criteria**:
+- [ ] Can save as template
+- [ ] Templates appear in generation
+
+---
+
+### Task 128: Keyboard Shortcuts for Elements
+**Dependencies**: Task 127  
+**Modifies**: Keyboard shortcuts
+
+Add:
+- Ctrl+Enter: Generate element
+- Ctrl+Shift+U: Show code
+- Arrow keys: Navigate elements
+
+**Acceptance Criteria**:
+- [ ] Shortcuts work
+- [ ] Don't conflict with existing
+
+---
+
+### Task 129: Performance Optimization
+**Dependencies**: Task 128  
+**Modifies**: Element rendering
+
+Optimize:
+- Lazy load iframes
+- Virtualize long lists
+- Debounce property updates
+
+**Acceptance Criteria**:
+- [ ] Smooth performance
+- [ ] No jank with many elements
+
+---
+
+### Task 130: Testing & Bug Fixes
+**Dependencies**: Task 129  
+**Modifies**: Various
+
+Comprehensive testing:
+- Unit tests for models
+- Integration tests for IPC
+- E2E tests for generation flow
+
+**Acceptance Criteria**:
+- [ ] Tests pass
+- [ ] Known bugs fixed
+
+---
+
+## Dependency Graph Summary (Updated)
+
+```
+Phase 1:  1 → 2 → 3 → 4 → 5 → 6
+Phase 2:  7 → 8 → 9 → 10 → 11 → 12 → 13
+Phase 2b: 14 (parallel with 7-13)
+Phase 3:  15 → 16 → 17 → 18 → 19 → 20
+Phase 4:  21 → 22 → 23 → 24 → 25 → 26 → 27 → 28
+Phase 5:  29 → 30 → 31
+Phase 6:  32 → 33
+Phase 7:  34 → 35 → 36 → 37 → 38
+Phase 8:  40 → 41 → 42-45 (parallel) → 46
+Phase 9:  47 → 48 → 49 → 50
+Phase 10: 51 → 52 → 53 → 54 → 55 → 56
+Phase 11: 57 → 58 → 59 → 60 → 61 → 62 → 63
+Phase 12: 64 → 65 → 66
+Phase 13: 67 → 68 → 69
+Phase 14: 70 → 71 → 72 → 73
+Phase 15: 74 → 75 → 76
+Phase 16: 77 → 78
+Phase 17: 79 → 80
+Phase 18: 81 → 82 → 83 → 84
+Phase 19: 85 → 86 → 87
+Phase 20: 90 → 91 → 92 → 93 → 94 → 95
+Phase 21: 96 → 97 → 98 → 99 → 100 → 101 → 102 → 103 → 104 → 105
+Phase 22: 106 → 107 → 108 → 109 → 110 → 111 → 112
+Phase 23: 113 → 114 → 115 → 116 → 117 → 118
+Phase 24: 119 → 120 → 121 → 122 → 123 → 124
+Phase 25: 125 → 126 → 127 → 128 → 129 → 130
+
+Cross-phase dependencies:
+- Phase 3 requires Phase 2
+- Phase 4 requires Task 14
+- Phase 6 requires Phases 3, 4, 5
+- Phase 7 requires Phase 6
+- Phase 8 requires Phase 7
+- Phases 9+ require Phase 8
+- Phase 20 requires Phase 19 completion
+- Phase 21 requires Phase 20
+- Phase 22 requires Phase 21
+- Phase 23 requires Phase 22
+- Phase 24 requires Phase 23
+- Phase 25 requires Phase 24
+```
+
+---
 
 ```
 Phase 1:  1 → 2 → 3 → 4 → 5 → 6

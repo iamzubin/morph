@@ -270,11 +270,121 @@ CREATE TABLE settings (
 | `set-setting` | `key: string, value: string` | `void` | `src/main/ipc/system.ts` |
 | `search-documents` | `query: string` | `DocumentSummary[]` | `src/main/ipc/search.ts` |
 
+### 3.5 Element System Channels
+
+| Channel | Payload | Returns | Handler Location |
+|---------|---------|---------|------------------|
+| `get-element-types` | - | `ElementType[]` | `src/main/ipc/elements.ts` |
+| `get-custom-elements` | `documentId: string` | `CustomElement[]` | `src/main/ipc/elements.ts` |
+| `create-custom-element` | `element: CustomElement` | `CustomElement` | `src/main/ipc/elements.ts` |
+| `update-custom-element` | `id: string, updates` | `void` | `src/main/ipc/elements.ts` |
+| `delete-custom-element` | `id: string` | `void` | `src/main/ipc/elements.ts` |
+| `get-element-variations` | `elementId: string` | `ElementVariation[]` | `src/main/ipc/elements.ts` |
+| `select-element-variation` | `elementId: string, variationId: string` | `void` | `src/main/ipc/elements.ts` |
+| `get-design-systems` | - | `DesignSystem[]` | `src/main/ipc/elements.ts` |
+| `set-active-design-system` | `id: string` | `void` | `src/main/ipc/elements.ts` |
+| `create-design-system` | `system: DesignSystem` | `DesignSystem` | `src/main/ipc/elements.ts` |
+
 ---
 
-## 4. Script Sandbox Specifications
+## 4. Element System Types (src/shared/types.ts)
 
-### 4.1 Sandbox Context
+### 4.1 Element Types
+
+```typescript
+// Element type definitions (stored in database)
+export interface ElementType {
+  id: string;
+  name: string;                    // e.g., "paragraph", "table", "chart"
+  category: 'text' | 'media' | 'embed' | 'custom';
+  schema: Record<string, unknown>; // JSON schema for element properties
+  renderer_code: string;           // React code or iframe URL
+  sandbox_mode: 'none' | 'iframe' | 'vm';
+  fetch_enabled: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+// User-created element instances in documents
+export interface CustomElement {
+  id: string;
+  element_type_id: string;
+  document_id: string;
+  properties: Record<string, unknown>;
+  position_x?: number;
+  position_y?: number;
+  width?: number;
+  height?: number;
+  created_at: number;
+  updated_at: number;
+}
+
+// AI-generated variations
+export interface ElementVariation {
+  id: string;
+  element_id: string;
+  code: string;                   // Generated React/HTML code
+  prompt: string;                  // What was used to generate
+  properties: Record<string, unknown>;
+  is_selected: boolean;
+  created_at: number;
+}
+
+// Design system prompts for AI generation
+export interface DesignSystem {
+  id: string;
+  name: string;
+  prompt: string;                  // System prompt for AI
+  is_active: boolean;
+  created_at: number;
+  updated_at: number;
+}
+```
+
+### 4.2 Element Context API (for custom elements in iframes)
+
+```typescript
+// Available to custom elements running in iframes
+export interface ElementContext {
+  document: {
+    id: string;
+    title: string;
+    properties: Record<string, unknown>;
+    elements: CustomElement[];
+  };
+  
+  element: {
+    id: string;
+    properties: Record<string, unknown>;
+    setProperty(key: string, value: unknown): void;
+  };
+  
+  // AI for self-improvement
+  improve(prompt: string): Promise<string>;
+  
+  // Network (if enabled)
+  fetch(url: string, options?: RequestInit): Promise<FetchResponse>;
+  
+  // Storage (element-specific)
+  storage: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<void>;
+  };
+}
+
+export interface FetchResponse {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+}
+```
+
+---
+
+## 5. Script Sandbox Specifications
+
+### 5.1 Sandbox Context
 
 ```typescript
 interface SandboxContext {
@@ -293,7 +403,7 @@ interface FetchResponse {
 }
 ```
 
-### 4.2 Sandbox Configuration
+### 5.2 Sandbox Configuration
 
 ```typescript
 import vm from 'node:vm';
@@ -338,7 +448,7 @@ const vmContext = vm.createContext(sandbox);
 const result = await script.runInContext(vmContext, { timeout: SCRIPT_TIMEOUT });
 ```
 
-### 4.3 Safe Fetch Proxy
+### 5.3 Safe Fetch Proxy
 
 ```typescript
 async function safeFetch(
