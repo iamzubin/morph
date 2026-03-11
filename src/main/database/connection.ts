@@ -54,7 +54,10 @@ const MIGRATIONS = [
   // 005: schema_version tracking
   `CREATE TABLE IF NOT EXISTS schema_version (
     version INTEGER PRIMARY KEY
-  );`
+  );`,
+
+  // 006: Add deleted_at to documents for soft delete
+  `ALTER TABLE documents ADD COLUMN deleted_at INTEGER;`
 ]
 
 export async function initDatabase(): Promise<void> {

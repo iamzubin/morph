@@ -1119,6 +1119,27 @@ Build .dmg, .exe, .AppImage.
 
 ---
 
+### Task 88: Fix Theme Toggle
+**Dependencies**: Task 82  
+**Modifies**: `src/renderer/components/ui/ThemeToggle.tsx`, `src/renderer/contexts/ThemeContext.tsx`
+
+**Issue**: Theme toggle button exists but doesn't actually switch between light/dark modes.
+
+**Requirements**:
+- Fix theme state management in ThemeContext
+- Ensure theme toggle button updates the theme
+- Persist theme preference to localStorage
+- Apply theme class to document root element
+- Update Tailwind classes to respect theme
+
+**Acceptance Criteria**:
+- [ ] Clicking theme toggle switches between light and dark modes
+- [ ] Theme preference persists after app restart
+- [ ] All UI components update when theme changes
+- [ ] Default theme matches system preference or defaults to dark
+
+---
+
 ## Dependency Graph Summary
 
 ```

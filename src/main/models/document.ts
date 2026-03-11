@@ -4,7 +4,7 @@ import type { Document, DocumentSummary } from '../../shared/types'
 
 export function getDocument(id: string): Document | null {
   const db = getDatabase()
-  const stmt = db.prepare('SELECT * FROM documents WHERE id = ?')
+  const stmt = db.prepare('SELECT * FROM documents WHERE id = ? AND deleted_at IS NULL')
   stmt.bind([id])
 
   if (stmt.step()) {
@@ -22,7 +22,36 @@ export function getDocument(id: string): Document | null {
   return null
 }
 
-export function getAllDocuments(): DocumentSummary[] {
+export function getAllDocuments(includeDeleted = false): DocumentSummary[] {
+  const db = getDatabase()
+  
+  let query = `
+    SELECT
+      d.id, d.title, d.updated_at,
+      COUNT(b.id) as block_count
+    FROM documents d
+    LEFT JOIN blocks b ON b.document_id = d.id
+  `
+  
+  if (!includeDeleted) {
+    query += ' WHERE d.deleted_at IS NULL'
+  }
+  
+  query += ' GROUP BY d.id ORDER BY d.updated_at DESC'
+  
+  const results = db.exec(query)
+
+  if (results.length === 0) return []
+
+  return results[0].values.map((row) => ({
+    id: row[0] as string,
+    title: row[1] as string,
+    updated_at: row[2] as number,
+    block_count: row[3] as number
+  }))
+}
+
+export function getDeletedDocuments(): DocumentSummary[] {
   const db = getDatabase()
   const results = db.exec(`
     SELECT
@@ -30,8 +59,9 @@ export function getAllDocuments(): DocumentSummary[] {
       COUNT(b.id) as block_count
     FROM documents d
     LEFT JOIN blocks b ON b.document_id = d.id
+    WHERE d.deleted_at IS NOT NULL
     GROUP BY d.id
-    ORDER BY d.updated_at DESC
+    ORDER BY d.deleted_at DESC
   `)
 
   if (results.length === 0) return []
@@ -82,12 +112,31 @@ export function updateDocument(id: string, updates: Partial<Document>): void {
   values.push(now)
   values.push(id)
 
-  db.run(`UPDATE documents SET ${fields.join(', ')} WHERE id = ?`, values)
+  db.run(`UPDATE documents SET ${fields.join(', ')} WHERE id = ? AND deleted_at IS NULL`, values)
   persistDatabase()
 }
 
-export function deleteDocument(id: string): void {
+export function softDeleteDocument(id: string): void {
+  const db = getDatabase()
+  const now = Math.floor(Date.now() / 1000)
+  db.run('UPDATE documents SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL', [now, id])
+  persistDatabase()
+}
+
+export function restoreDocument(id: string): void {
+  const db = getDatabase()
+  db.run('UPDATE documents SET deleted_at = NULL WHERE id = ?', [id])
+  persistDatabase()
+}
+
+export function permanentlyDeleteDocument(id: string): void {
   const db = getDatabase()
   db.run('DELETE FROM documents WHERE id = ?', [id])
+  persistDatabase()
+}
+
+export function emptyTrash(): void {
+  const db = getDatabase()
+  db.run('DELETE FROM documents WHERE deleted_at IS NOT NULL')
   persistDatabase()
 }

@@ -4,7 +4,7 @@ This document describes how agents should work on Morph tasks using git worktree
 
 ## Overview
 
-Morph is implemented across **87 atomic tasks** defined in `TASKS.md`. Each task should be completed in its own git worktree to enable parallel development and clean separation of concerns.
+Morph is implemented across **88 atomic tasks** defined in `TASKS.md`. Each task should be completed in its own git worktree to enable parallel development and clean separation of concerns.
 
 ## Workflow
 
@@ -231,90 +231,14 @@ When tasks have dependencies:
 - IPC handlers (15-28) - may share files
 - TipTap extensions (41-56) - build on each other
 
-## Common Patterns
+## Implementation Patterns
 
-### Adding an IPC Handler
-
-```typescript
-// 1. Create handler in src/main/ipc/<feature>.ts
-ipcMain.handle('channel-name', async (event, ...args) => {
-  // Implementation
-});
-
-// 2. Export registration function
-export function registerFeatureHandlers() {
-  // Handlers auto-register on import
-}
-
-// 3. Add to src/main/index.ts
-import { registerFeatureHandlers } from './ipc/<feature>';
-app.whenReady().then(() => {
-  registerFeatureHandlers();
-});
-
-// 4. Add to preload
-contextBridge.exposeInMainWorld('api', {
-  featureMethod: (args) => ipcRenderer.invoke('channel-name', args),
-});
-
-// 5. Update window.d.ts
-declare global {
-  interface Window {
-    api: {
-      featureMethod: (args) => Promise<Result>;
-    };
-  }
-}
-```
-
-### Adding a Zustand Store
-
-```typescript
-// src/renderer/stores/<name>Store.ts
-import { create } from 'zustand';
-
-interface <Name>State {
-  // State
-}
-
-interface <Name>Actions {
-  // Actions
-}
-
-export const use<Name>Store = create<<Name>State & <Name>Actions>((set, get) => ({
-  // Initial state
-  // Actions implementation
-}));
-```
-
-### Adding a TipTap Extension
-
-```typescript
-// src/renderer/features/editor/extensions/<Name>.ts
-import { Extension } from '@tiptap/core';
-
-export const <Name>Extension = Extension.create({
-  name: '<name>',
-  
-  addOptions() {
-    return {
-      // Default options
-    };
-  },
-  
-  addCommands() {
-    return {
-      // Commands
-    };
-  },
-  
-  addKeyboardShortcuts() {
-    return {
-      // Shortcuts
-    };
-  },
-});
-```
+For detailed implementation patterns and code examples, see [AI_SPEC.md](./AI_SPEC.md). This includes:
+- Adding IPC handlers
+- Creating Zustand stores
+- Building TipTap extensions
+- Script sandbox specifications
+- Type definitions
 
 ## Troubleshooting
 
@@ -379,6 +303,7 @@ npm install
 4. **Resolve conflicts carefully** - Don't lose others' work
 5. **Clean up worktrees** - Remove after merging
 6. **Communicate blockers** - If stuck on a dependency
+7. **Keep spec up to date** - Any changes made in code should also be made in the SPEC.md and AI_SPEC.md
 
 ## Quick Reference
 

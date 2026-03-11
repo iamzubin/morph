@@ -1,5 +1,15 @@
 import { ipcMain } from 'electron'
-import { getDocument, getAllDocuments, createDocument, updateDocument, deleteDocument } from '../models/document'
+import { 
+  getDocument, 
+  getAllDocuments, 
+  getDeletedDocuments,
+  createDocument, 
+  updateDocument, 
+  softDeleteDocument,
+  restoreDocument,
+  permanentlyDeleteDocument,
+  emptyTrash
+} from '../models/document'
 import { getBlocksByDocument, saveBlocks } from '../models/block'
 import type { Block, Document } from '../../shared/types'
 
@@ -15,6 +25,10 @@ export function registerDocumentHandlers(): void {
     return getAllDocuments()
   })
 
+  ipcMain.handle('get-deleted-documents', async () => {
+    return getDeletedDocuments()
+  })
+
   ipcMain.handle('create-document', async (_event, title?: string) => {
     return createDocument(title)
   })
@@ -24,7 +38,19 @@ export function registerDocumentHandlers(): void {
   })
 
   ipcMain.handle('delete-document', async (_event, id: string) => {
-    deleteDocument(id)
+    softDeleteDocument(id)
+  })
+
+  ipcMain.handle('restore-document', async (_event, id: string) => {
+    restoreDocument(id)
+  })
+
+  ipcMain.handle('permanently-delete-document', async (_event, id: string) => {
+    permanentlyDeleteDocument(id)
+  })
+
+  ipcMain.handle('empty-trash', async () => {
+    emptyTrash()
   })
 
   ipcMain.handle('save-blocks', async (_event, docId: string, blocks: Block[]) => {

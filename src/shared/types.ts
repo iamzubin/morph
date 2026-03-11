@@ -98,9 +98,13 @@ export interface MorphAPI {
   // Document Management
   getDocument: (id: string) => Promise<Document>
   getAllDocuments: () => Promise<DocumentSummary[]>
+  getDeletedDocuments: () => Promise<DocumentSummary[]>
   createDocument: (title?: string) => Promise<Document>
   updateDocument: (id: string, updates: Partial<Document>) => Promise<void>
   deleteDocument: (id: string) => Promise<void>
+  restoreDocument: (id: string) => Promise<void>
+  permanentlyDeleteDocument: (id: string) => Promise<void>
+  emptyTrash: () => Promise<void>
   saveBlocks: (docId: string, blocks: Block[]) => Promise<void>
 
   // Command Engine

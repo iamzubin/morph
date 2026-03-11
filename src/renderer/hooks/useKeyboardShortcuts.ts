@@ -7,6 +7,7 @@ interface KeyboardShortcutsOptions {
   onSave?: () => void
   onNewDocument?: () => void
   onOpenCommandPalette?: () => void
+  onCloseDocument?: () => void
 }
 
 export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
@@ -61,8 +62,18 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
         }
         return
       }
+
+      // Cmd/Ctrl + W - Close/Delete Current Document
+      if (event.key.toLowerCase() === 'w') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (options.onCloseDocument) {
+          options.onCloseDocument()
+        }
+        return
+      }
     },
-    [onSave, onNewDocument, onOpenCommandPalette, currentDocument, isDirty, createDocument, openPalette]
+    [options, onSave, onNewDocument, onOpenCommandPalette, currentDocument, isDirty, createDocument, openPalette]
   )
 
   useEffect(() => {
