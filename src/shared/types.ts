@@ -122,4 +122,7 @@ export interface MorphAPI {
   openExternal: (url: string) => Promise<void>
   getSetting: (key: string) => Promise<string | null>
   setSetting: (key: string, value: string) => Promise<void>
+
+  // Search
+  searchDocuments: (query: string) => Promise<DocumentSummary[]>
 }

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Command, CommandContext, CommandResult, UserCommand } from '../../shared/types'
+import { useToastStore } from '../components/ui/Toast'
 
 interface CommandState {
   commands: Command[]
@@ -55,9 +56,27 @@ export const useCommandStore = create<CommandState & CommandActions>((set, get) 
   executeCommand: async (trigger: string, context: CommandContext) => {
     try {
       const result = await window.api.runCustomCommand(trigger, context)
+      
+      // Show error toast if command returned an error
+      if (result.type === 'error') {
+        useToastStore.getState().addToast({
+          type: 'error',
+          message: `Command /${trigger} failed: ${result.message}`,
+          duration: 5000
+        })
+      }
+      
       return result
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
+      
+      // Show error toast for caught exceptions
+      useToastStore.getState().addToast({
+        type: 'error',
+        message: `Command /${trigger} error: ${message}`,
+        duration: 5000
+      })
+      
       return { type: 'error' as const, message }
     }
   },

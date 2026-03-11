@@ -91,11 +91,13 @@ app.whenReady().then(async () => {
     const { registerCommandHandlers } = await import('./ipc/commands')
     const { registerLLMHandlers } = await import('./ipc/llm')
     const { registerSystemHandlers } = await import('./ipc/system')
+    const { registerSearchHandlers } = await import('./ipc/search')
 
     registerDocumentHandlers()
     registerCommandHandlers()
     registerLLMHandlers()
     registerSystemHandlers()
+    registerSearchHandlers()
     console.log('[Main] IPC handlers registered')
 
     createWindow()

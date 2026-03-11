@@ -47,16 +47,14 @@ export function Editor({ content, onUpdate, editable = true, documentId, blockId
       const from = pos - (1 + slashQuery.length) // 1 for '/' + query length
       editor.chain().focus().deleteRange({ from, to: pos }).run()
 
-      // Insert result
+      // Insert result (errors are shown via toast, not inserted)
       if (result.type === 'text') {
         editor.chain().focus().insertContent(result.content).run()
       } else if (result.type === 'ui') {
         // For UI results, insert a placeholder or special node
         editor.chain().focus().insertContent(`[UI: ${result.component}]`).run()
-      } else if (result.type === 'error') {
-        // Insert error as comment
-        editor.chain().focus().insertContent(`<!-- Error: ${result.message} -->`).run()
       }
+      // Error type: toast is shown by commandStore, nothing to insert
     } catch (error) {
       console.error('Command execution failed:', error)
     }

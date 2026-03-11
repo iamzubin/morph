@@ -26,7 +26,10 @@ const api: MorphAPI = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   getSetting: (key) => ipcRenderer.invoke('get-setting', key),
-  setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value)
+  setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
+
+  // Search
+  searchDocuments: (query: string) => ipcRenderer.invoke('search-documents', query)
 }
 
 contextBridge.exposeInMainWorld('api', api)
