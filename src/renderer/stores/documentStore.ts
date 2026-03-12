@@ -20,14 +20,16 @@ interface DocumentActions {
   emptyTrash: () => Promise<void>
   updateDocument: (id: string, updates: Partial<Document>) => Promise<void>
   saveBlocks: (docId: string, blocks: Block[]) => Promise<void>
+  updateBlockPosition: (blockId: string, x: number, y: number) => Promise<void>
+  updateBlockSize: (blockId: string, w: number, h: number) => Promise<void>
   clearCurrentDocument: () => void
   setShowTrash: (show: boolean) => void
 }
 
 export const useDocumentStore = create<DocumentState & DocumentActions>((set, get) => ({
-  documents: [],
-  deletedDocuments: [],
-  currentDocument: null,
+  documents: [] as DocumentSummary[],
+  deletedDocuments: [] as DocumentSummary[],
+  currentDocument: null as Document | null,
   isLoading: false,
   showTrash: false,
 
@@ -123,6 +125,30 @@ export const useDocumentStore = create<DocumentState & DocumentActions>((set, ge
 
   saveBlocks: async (docId: string, blocks: Block[]) => {
     await window.api.saveBlocks(docId, blocks)
+  },
+
+  updateBlockPosition: async (blockId: string, x: number, y: number) => {
+    const { currentDocument } = get()
+    if (!currentDocument || !currentDocument.blocks) return
+
+    const updatedBlocks = currentDocument.blocks.map(b => 
+      b.id === blockId ? { ...b, x, y } : b
+    )
+
+    set({ currentDocument: { ...currentDocument, blocks: updatedBlocks } })
+    await window.api.saveBlocks(currentDocument.id, updatedBlocks)
+  },
+
+  updateBlockSize: async (blockId: string, w: number, h: number) => {
+    const { currentDocument } = get()
+    if (!currentDocument || !currentDocument.blocks) return
+
+    const updatedBlocks = currentDocument.blocks.map(b => 
+      b.id === blockId ? { ...b, w, h } : b
+    )
+
+    set({ currentDocument: { ...currentDocument, blocks: updatedBlocks } })
+    await window.api.saveBlocks(currentDocument.id, updatedBlocks)
   },
 
   clearCurrentDocument: () => {

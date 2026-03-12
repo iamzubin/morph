@@ -24,9 +24,13 @@ export function registerGenerationHandlers(): void {
       try {
         const servers = JSON.parse(rawServers)
         if (servers.length > 0) {
-           mcpInfo = `\n\n## Available MCP Capabilities\nYou can leverage these capabilities in your generated code if helpful.
+           mcpInfo = `\n\n## Available MCP Capabilities
+You can leverage these capabilities in your generated code.
 MCP Servers configured: ${servers.map((s: any) => s.name).join(', ')}.
-You have access to window.api.proxyFetch(url) to get data from external sources.`
+You have access to:
+- window.api.proxyFetch(url): Get data from external sources (JSON or text).
+- window.api.executeMCPTool(toolName, args): Call specific MCP tools.
+Example: const data = await window.api.executeMCPTool('weather:get_forecast', { location: 'London' });`
         }
       } catch (e) {}
     }

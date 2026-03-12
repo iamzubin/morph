@@ -34,11 +34,15 @@ export interface Block {
   type: BlockType
   content: BlockContent
   order_index: number
+  x?: number
+  y?: number
+  w?: number
+  h?: number
   created_at: number
   updated_at: number
 }
 
-export type BlockType = string |
+export type BlockType = 
   | 'paragraph'
   | 'heading'
   | 'code'
@@ -46,6 +50,7 @@ export type BlockType = string |
   | 'list_item'
   | 'builder'
   | 'custom_ui_node'
+  | string
 
 export interface BlockContent {
   text?: string

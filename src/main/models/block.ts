@@ -23,47 +23,72 @@ export function getBlocksByDocument(documentId: string): Block[] {
       type: obj.type as Block['type'],
       content: JSON.parse(obj.content as string) as BlockContent,
       order_index: obj.order_index as number,
+      x: obj.x as number,
+      y: obj.y as number,
+      w: obj.w as number,
+      h: obj.h as number,
       created_at: obj.created_at as number,
       updated_at: obj.updated_at as number
     }
   })
 }
 
-export function saveBlocks(documentId: string, blocks: Block[]): void {
+export function saveBlocks(document_id: string, blocks: Block[]): void {
   const db = getDatabase()
   const now = Math.floor(Date.now() / 1000)
 
-  // Delete existing blocks for this document, then re-insert
-  // This is simpler and safer than upsert logic for ordered content
-  db.run('DELETE FROM blocks WHERE document_id = ?', [documentId])
+  db.run('BEGIN TRANSACTION')
 
-  const stmt = db.prepare(
-    `INSERT INTO blocks (id, document_id, type, content, order_index, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  )
+  try {
+    const existingIds: string[] = []
+    const results = db.exec('SELECT id FROM blocks WHERE document_id = ?', [document_id])
+    if (results.length > 0) {
+      results[0].values.forEach(v => existingIds.push(v[0] as string))
+    }
 
-  for (let i = 0; i < blocks.length; i++) {
-    const block = blocks[i]
-    const id = block.id || uuidv4()
-    const createdAt = block.created_at || now
+    const currentIds = new Set(blocks.map(b => b.id).filter(Boolean))
+    const idsToDelete = existingIds.filter(id => !currentIds.has(id))
 
-    stmt.run([
-      id,
-      documentId,
-      block.type,
-      JSON.stringify(block.content),
-      i,
-      createdAt,
-      now
-    ])
+    if (idsToDelete.length > 0) {
+      const placeholders = idsToDelete.map(() => '?').join(',')
+      db.run(`DELETE FROM blocks WHERE id IN (${placeholders})`, idsToDelete)
+    }
+
+    const stmt = db.prepare(
+      `INSERT OR REPLACE INTO blocks (id, document_id, type, content, order_index, x, y, w, h, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i]
+      const id = block.id || uuidv4()
+      const createdAt = block.created_at || now
+
+      stmt.run([
+        id,
+        document_id,
+        block.type,
+        JSON.stringify(block.content),
+        i,
+        block.x || 0,
+        block.y || 0,
+        block.w || 12,
+        block.h || 2,
+        createdAt,
+        now
+      ])
+    }
+
+    stmt.free()
+    
+    db.run('UPDATE documents SET updated_at = ? WHERE id = ?', [now, document_id])
+
+    db.run('COMMIT')
+    persistDatabase()
+  } catch (error) {
+    db.run('ROLLBACK')
+    throw error
   }
-
-  stmt.free()
-
-  // Update document updated_at
-  db.run('UPDATE documents SET updated_at = ? WHERE id = ?', [now, documentId])
-
-  persistDatabase()
 }
 
 export function deleteBlock(id: string): void {

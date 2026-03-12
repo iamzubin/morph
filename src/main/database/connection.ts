@@ -125,7 +125,13 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL,
     FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
   );
-  CREATE INDEX IF NOT EXISTS idx_document_versions_document ON document_versions(document_id);`
+  CREATE INDEX IF NOT EXISTS idx_document_versions_document ON document_versions(document_id);`,
+
+  // 012: Add spatial coordinates to blocks
+  `ALTER TABLE blocks ADD COLUMN x INTEGER DEFAULT 0;
+   ALTER TABLE blocks ADD COLUMN y INTEGER DEFAULT 0;
+   ALTER TABLE blocks ADD COLUMN w INTEGER DEFAULT 12;
+   ALTER TABLE blocks ADD COLUMN h INTEGER DEFAULT 2;`
 ]
 
 export async function initDatabase(): Promise<void> {

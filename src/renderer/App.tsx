@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Sidebar } from './components/layout/Sidebar'
 import { DocumentList } from './features/documents/DocumentList'
-import { Editor } from './features/editor/Editor'
+import { SpatialCanvas } from './features/editor/SpatialCanvas'
 import { VersionTimeline } from './features/editor/VersionTimeline'
 import { CommandManager } from './features/commands/CommandManager'
 import { LLMSettings } from './features/settings/LLMSettings'
@@ -155,7 +155,7 @@ function AppContent() {
         <DocumentList />
       </Sidebar>
 
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <main className="flex-1 flex flex-col min-h-0 bg-[#171717]">
         {showSettings ? (
           <LLMSettings
             config={llmConfig}
@@ -164,60 +164,12 @@ function AppContent() {
             onClose={() => setShowSettings(false)}
           />
         ) : currentDocument ? (
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex items-center justify-between px-6 py-2 border-b border-neutral-800/50 bg-[#171717] z-10">
-                <h1 className="text-xs font-bold text-neutral-500 uppercase tracking-widest truncate">
-                  {currentDocument.title}
-                </h1>
-                <div className="flex items-center gap-3">
-                  <SaveIndicator />
-                  <button
-                    onClick={() => setShowTimeline(true)}
-                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
-                    title="Version History"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <Editor
-                initialBlocks={currentDocument.blocks?.map(b => {
-                let bnBlock: any = null;
-                
-                if (typeof b.content === 'string') {
-                   try {
-                     bnBlock = JSON.parse(b.content);
-                   } catch (e) {
-                     bnBlock = {
-                       type: 'paragraph',
-                       content: [{ type: 'text', text: b.content, styles: {} }]
-                     };
-                   }
-                } else if (b.content && typeof b.content === 'object') {
-                   bnBlock = b.content;
-                }
-
-                const blockType = bnBlock?.type || b.type || 'paragraph';
-                const finalType = ['paragraph', 'heading', 'bulletListItem', 'numberedListItem', 'checkListItem', 'image', 'audio', 'video', 'file', 'table', 'codeBlock', 'quote', 'divider', 'timer', 'clock', 'weather', 'rss', 'custom_element'].includes(blockType) 
-                  ? blockType 
-                  : 'paragraph';
-
-                return {
-                  id: b.id,
-                  type: finalType,
-                  props: bnBlock?.props || {},
-                  content: bnBlock?.content || (finalType === 'paragraph' ? [{ type: 'text', text: '', styles: {} }] : undefined),
-                  children: bnBlock?.children || []
-                };
-              })}
-              onUpdate={handleEditorUpdate}
-              key={currentDocument.id}
-              documentId={currentDocument.id}
-              blockId={currentDocument.blocks?.[0]?.id}
-            />
+            <div className="flex-1 flex flex-col min-h-0 relative">
+              <SpatialCanvas
+                document={currentDocument}
+                onUpdate={handleEditorUpdate}
+                key={currentDocument.id}
+              />
             {showTimeline && (
               <VersionTimeline
                 documentId={currentDocument.id}
@@ -228,7 +180,7 @@ function AppContent() {
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-neutral-500">Select or create a document to start editing</p>
+            <p className="text-neutral-500 font-inter">Select or create a document to start editing</p>
           </div>
         )}
       </main>
