@@ -6,6 +6,8 @@ interface GridBlockWrapperProps {
   gridSize: number
   onDragStop: (x: number, y: number) => void
   onResizeStop: (w: number, h: number) => void
+  onDelete?: () => void
+  onAI?: () => void
   children: React.ReactNode
 }
 
@@ -14,6 +16,8 @@ export function GridBlockWrapper({
   gridSize, 
   onDragStop, 
   onResizeStop, 
+  onDelete,
+  onAI,
   children 
 }: GridBlockWrapperProps) {
   const [isDragging, setIsDragging] = useState(false);
@@ -109,11 +113,31 @@ export function GridBlockWrapper({
         top: pos.y,
         left: pos.x,
         width: size.w,
+        maxWidth: block.type === 'paragraph' ? 1200 : 'none',
         height: 'auto',
         minHeight: size.h
       }}
       onMouseDown={handleMouseDown}
     >
+      <div className="absolute -top-6 right-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+        {onAI && (
+          <button 
+            onClick={(e) => { e.stopPropagation(); onAI(); }}
+            className="p-1 bg-neutral-800 hover:bg-blue-600 text-neutral-400 hover:text-white rounded border border-neutral-700 transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+          </button>
+        )}
+        {onDelete && (
+          <button 
+            onClick={(e) => { e.stopPropagation(); onDelete(); }}
+            className="p-1 bg-neutral-800 hover:bg-red-600 text-neutral-400 hover:text-white rounded border border-neutral-700 transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        )}
+      </div>
+
       <div className="h-full w-full">
         {children}
       </div>

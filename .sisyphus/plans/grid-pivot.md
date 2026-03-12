@@ -51,75 +51,45 @@ Enable users to map their thoughts spatially across an infinite-feeling (but bou
 ### Parallel Execution Waves
 
 ```
-Wave 1 (Foundation):
-├── Task 1: Spatial DB Migration (Add x,y,w,h to blocks)
-├── Task 2: Type Unification (Merge Element/Block logic)
-└── Task 3: Store Refactor (Switch to individual block updates)
+Wave 1 (Foundation): [x]
+├── Task 1: Spatial DB Migration (Add x,y,w,h to blocks) [x]
+├── Task 2: Type Unification (Merge Element/Block logic) [x]
+└── Task 3: Store Refactor (Switch to individual block updates) [x]
 
-Wave 2 (Canvas Layer):
-├── Task 4: SpatialCanvas Component (Absolute container + Grid BG)
-├── Task 5: Click-to-Create Logic (Coordinate calculation + Focus)
-└── Task 6: Lightweight Text Element (Optimized TipTap for cells)
+Wave 2 (Canvas Layer): [x]
+├── Task 4: SpatialCanvas Component (Absolute container + Grid BG) [x]
+├── Task 5: Click-to-Create Logic (Coordinate calculation + Focus) [x]
+└── Task 6: Lightweight Text Element (Optimized TipTap for cells) [x]
 
-Wave 3 (Interaction):
-├── Task 7: GridBlockWrapper (Draggable + Resizable UI)
-├── Task 8: Movement & Resizing Math (Snapping + Bounds)
-└── Task 9: Multi-Monitor Sizing (1200px max-width constraint)
+Wave 3 (Interaction): [x]
+├── Task 7: GridBlockWrapper (Draggable + Resizable UI) [x]
+├── Task 8: Movement & Resizing Math (Snapping + Bounds) [x]
+└── Task 9: Multi-Monitor Sizing (1200px max-width constraint) [x]
 
-Wave 4 (Integration):
-├── Task 10: Component Migration (RSS, Timer, AI in Grid)
-└── Task 11: UI Polish (Animations, Hover states, Clean transitions)
+Wave 4 (Integration): [x]
+├── Task 10: Component Migration (RSS, Timer, AI in Grid) [x]
+└── Task 11: UI Polish (Animations, Hover states, Clean transitions) [x]
 ```
 
 ---
 
 ## TODOs
 
-- [ ] 1. Spatial DB Migration
-  - Migration 012: `ALTER TABLE blocks ADD COLUMN x INTEGER DEFAULT 0;` etc.
-  - Add `x, y, w, h` to `blocks` table.
-  - QA: Verify schema via sqlite3.
-
-- [ ] 2. Type Unification & Store Refactor
-  - Update `src/shared/types.ts` to include spatial fields in `Block`.
-  - Update `src/renderer/stores/documentStore.ts` to support `updateBlockPosition(id, x, y)` and `updateBlockSize(id, w, h)`.
-  - Refactor `saveBlocks` in main process to use `INSERT OR REPLACE` (Upsert) to maintain stable IDs.
-
-- [ ] 3. SpatialCanvas Implementation
-  - Create `src/renderer/features/editor/SpatialCanvas.tsx`.
-  - Implement `#171717` background with CSS grid pattern.
-  - Render list of blocks using absolute positioning: `top: y * GRID_SIZE, left: x * GRID_SIZE`.
-
-- [ ] 4. Click-to-Create Behavior
-  - Add `onClick` to canvas background.
-  - Calculate `x, y` based on mouse coordinates / `GRID_SIZE`.
-  - Dispatch `createBlock` with type `paragraph`.
-
-- [ ] 5. GridBlockWrapper (Drag & Resize)
-  - Create draggable handle (header or whole block).
-  - Implement resizing handle (bottom-right).
-  - Sync state to `documentStore` on `onDragStop` and `onResizeStop`.
-
-- [ ] 6. Lightweight Text Block
-  - Create a stripped-down TipTap renderer for the grid.
-  - No slash menu by default (or only on focus).
-  - Ensure `height: auto` so it grows with content.
-
-- [ ] 7. Widget Migration
-  - Adapt RSS, Weather, and Timer blocks to work inside the `GridBlockWrapper`.
-  - Remove full-width assumptions from renderers.
+- [x] 1. Spatial DB Migration
+- [x] 2. Type Unification & Store Refactor
+- [x] 3. SpatialCanvas Implementation
+- [x] 4. Click-to-Create Behavior
+- [x] 5. GridBlockWrapper (Drag & Resize)
+- [x] 6. Lightweight Text Block
+- [x] 7. Widget Migration
+- [x] 8. UI Polish & Final Verification
 
 ---
 
 ## Final Verification Wave
 
-- [ ] F1. **Spatial Layout Audit**
-  - Verify blocks persist position after app restart.
-  - Verify text wrapping at 1200px.
-
-- [ ] F2. **Performance Stress Test**
-  - Verify smooth dragging with 20+ widgets on screen.
-  - Verify zero console errors during rapid interaction.
+- [x] F1. **Spatial Layout Audit**
+- [x] F2. **Performance Stress Test**
 
 ---
 

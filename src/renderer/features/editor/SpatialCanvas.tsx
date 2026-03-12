@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react'
+import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { Block, Document } from '../../../shared/types'
 import { useDocumentStore } from '../../stores/documentStore'
 import { GridBlockWrapper } from './GridBlockWrapper'
@@ -7,6 +7,8 @@ import { LightweightEditor } from './LightweightEditor'
 import { RSSRenderer, WeatherRenderer, ClockRenderer, TimerRenderer, CustomElementRenderer } from '../elements/renderers/index'
 import { SaveIndicator } from './components/SaveIndicator'
 import { VersionTimeline } from './VersionTimeline'
+
+import { v4 as uuidv4 } from 'uuid'
 
 const GRID_SIZE = 20;
 
@@ -20,6 +22,9 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
   const [showInlineGeneration, setShowInlineGeneration] = useState(false)
   const [palettePosition, setPalettePosition] = useState({ x: 0, y: 0 })
   const [showTimeline, setShowTimeline] = useState(false)
+  const [editingBlock, setEditingBlock] = useState<Block | null>(null)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [generationError, setGenerationError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
 
   const handleCanvasClick = (e: React.MouseEvent) => {
@@ -32,7 +37,7 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
     setPalettePosition({ x: e.clientX, y: e.clientY });
 
     const newBlock: Block = {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       document_id: doc.id,
       type: 'paragraph',
       content: { text: '' },
@@ -77,6 +82,8 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
 
   const handleGenerate = async (prompt: string) => {
     if (!doc.id) return
+    setIsGenerating(true)
+    setGenerationError(null)
     
     const rect = canvasRef.current?.getBoundingClientRect();
     const x = Math.round(((palettePosition.x || 0) - (rect?.left || 0)) / GRID_SIZE);
@@ -86,7 +93,7 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
       const response = await window.api.generateElement(prompt, 'custom')
       if (response.success && response.result) {
         const newBlock: Block = {
-          id: crypto.randomUUID(),
+          id: uuidv4(),
           document_id: doc.id,
           type: 'custom_element',
           content: { 
@@ -103,10 +110,32 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
           updated_at: Math.floor(Date.now() / 1000)
         };
         onUpdate([...(doc.blocks || []), newBlock]);
+      } else {
+        setGenerationError(response.error || 'Failed to generate')
       }
     } catch (err) {
+      setGenerationError(String(err))
       console.error('Generation failed:', err)
+    } finally {
+      setIsGenerating(false)
     }
+  }
+
+  const handleBlockDelete = (blockId: string) => {
+    if (!doc.blocks) return;
+    const updatedBlocks = doc.blocks.filter(b => b.id !== blockId);
+    onUpdate(updatedBlocks);
+  }
+
+  const handleBlockAI = (block: Block) => {
+    setEditingBlock(block);
+    // Position palette near the block
+    const el = document.querySelector(`[data-id="${block.id}"]`);
+    if (el) {
+       const rect = el.getBoundingClientRect();
+       setPalettePosition({ x: rect.left, y: rect.top - 60 });
+    }
+    setShowInlineGeneration(true);
   }
 
   const renderBlockContent = (block: Block) => {
@@ -141,7 +170,25 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
 
   return (
     <div className="flex-1 flex flex-col relative h-full w-full overflow-hidden bg-[#171717]">
-      <div className="absolute top-4 left-6 z-20 flex flex-col gap-1">
+      {isGenerating && (
+        <div className="absolute top-4 right-20 z-[60] flex items-center gap-2 px-3 py-1.5 bg-blue-600/20 border border-blue-500/30 rounded-full animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="w-2 h-2 bg-blue-500 rounded-full animate-ping" />
+          <span className="text-xs font-medium text-blue-400 font-inter">AI is thinking...</span>
+        </div>
+      )}
+
+      {generationError && (
+        <div className="absolute top-14 right-6 z-[60] flex flex-col gap-2 p-3 bg-red-900/60 border border-red-500/50 rounded-lg animate-in fade-in slide-in-from-top-2 duration-300 max-w-sm shadow-2xl backdrop-blur-md">
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-xs font-medium text-red-100 leading-tight font-inter">AI failed: {generationError}</span>
+            <button onClick={() => setGenerationError(null)} className="text-red-400 hover:text-red-200 flex-shrink-0">
+               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="absolute top-4 left-6 z-20 flex flex-col gap-1 pointer-events-none">
          <h1 className="text-xs font-bold text-neutral-500 uppercase tracking-widest truncate max-w-[200px]">
             {doc.title}
          </h1>
@@ -178,8 +225,12 @@ export function SpatialCanvas({ document: doc, onUpdate }: SpatialCanvasProps): 
             gridSize={GRID_SIZE}
             onDragStop={(x: number, y: number) => handleDragStop(block.id, x, y)}
             onResizeStop={(w: number, h: number) => handleResizeStop(block.id, w, h)}
+            onDelete={() => handleBlockDelete(block.id)}
+            onAI={() => handleBlockAI(block)}
           >
-            {renderBlockContent(block)}
+            <div data-id={block.id} className="h-full w-full">
+              {renderBlockContent(block)}
+            </div>
           </GridBlockWrapper>
         ))}
 
