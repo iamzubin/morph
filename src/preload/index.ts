@@ -58,6 +58,9 @@ const api: MorphAPI = {
   getUserPrompt: () => ipcRenderer.invoke('get-user-prompt'),
   setUserPrompt: (prompt: string) => ipcRenderer.invoke('set-user-prompt', prompt),
 
+  // System (continued)
+  proxyFetch: (url, options) => ipcRenderer.invoke('proxy-fetch', url, options),
+
   // MCP
   getMCPServers: () => ipcRenderer.invoke('get-mcp-servers'),
   setMCPServers: (servers: { id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]) => ipcRenderer.invoke('set-mcp-servers', servers),

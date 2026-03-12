@@ -3,8 +3,36 @@ import { chatCompletion, getLLMConfig } from '../llm/client'
 import { getActiveDesignSystem } from '../models/element-type'
 import { getSetting, setSetting } from '../models/settings'
 
-const APP_SYSTEM_PROMPT = `You are Morph, an AI assistant for a note-taking app.
+interface GenerationRequest {
+  prompt: string
+  elementType: string
+  designSystem?: string
+}
 
+export function registerGenerationHandlers(): void {
+  ipcMain.handle('generate-element', async (_event, request: GenerationRequest) => {
+    const { prompt, elementType } = request
+    
+    const designSystem = getActiveDesignSystem()
+    const designPrompt = designSystem?.prompt || ''
+    
+    const userPrompt = getSetting('user_system_prompt') || ''
+    
+    const rawServers = getSetting('mcp_servers')
+    let mcpInfo = ''
+    if (rawServers) {
+      try {
+        const servers = JSON.parse(rawServers)
+        if (servers.length > 0) {
+           mcpInfo = `\n\n## Available MCP Capabilities\nYou can leverage these capabilities in your generated code if helpful.
+MCP Servers configured: ${servers.map((s: any) => s.name).join(', ')}.
+You have access to window.api.proxyFetch(url) to get data from external sources.`
+        }
+      } catch (e) {}
+    }
+
+    const APP_SYSTEM_PROMPT = `You are Morph, an AI assistant for a note-taking app.
+    
 OUTPUT FORMAT: You MUST respond with ONLY valid JSON. No markdown, no explanation, no code blocks.
 
 ELEMENT SCHEMAS:
@@ -20,41 +48,22 @@ ELEMENT SCHEMAS:
 - table: {"headers": ["col1", "col2"], "rows": [["r1c1", "r1c2"], ["r2c1", "r2c2"]]}
 - callout: {"text": "string", "icon": "💡", "variant": "info|warning|success|error"}
 - chart: {"type": "bar|line|pie", "data": {"labels": [], "datasets": []}, "title": "string"}
-- custom: {"code": "React component as string", "props": {}}
+- custom: {"code": "React component as string (MUST use React.createElement, NO JSX)", "props": {}}
 
 RULES:
 - For code: full working code, no placeholders
 - For tables: 3-5 rows minimum
 - For lists: 5-7 items
-- For custom: full React component code
+- For custom: full React component code using React.createElement (DO NOT use JSX)
 - Always use double quotes in JSON
-- No trailing commas`
+- No trailing commas${mcpInfo}`
 
-interface GenerationRequest {
-  prompt: string
-  elementType: string
-  designSystem?: string
-}
-
-export function registerGenerationHandlers(): void {
-  ipcMain.handle('generate-element', async (_event, request: GenerationRequest) => {
-    const { prompt, elementType } = request
-    
-    // Get design system prompt
-    const designSystem = getActiveDesignSystem()
-    const designPrompt = designSystem?.prompt || ''
-    
-    // Get user-specific prompt from settings
-    const userPrompt = getSetting('user_system_prompt') || ''
-    
-    // Build the full system prompt
     const systemPrompt = [
       APP_SYSTEM_PROMPT,
       designPrompt && `\n\n## Design Guidelines\n${designPrompt}`,
       userPrompt && `\n\n## User Preferences\n${userPrompt}`
     ].filter(Boolean).join('\n\n')
 
-    // Get element type schema info for the prompt
     const schemaPrompt = getElementSchemaPrompt(elementType)
     
     const fullPrompt = `${schemaPrompt}
@@ -63,33 +72,62 @@ User request: ${prompt}
 
 Generate the content as JSON following the schema above.`
 
-    try {
-      console.log('[Generation] Prompt:', prompt)
-      console.log('[Generation] Element Type:', elementType)
-      console.log('[Generation] System Prompt:', systemPrompt)
-      
-      const result = await chatCompletion(fullPrompt, {
-        systemPrompt,
-        temperature: 0.7,
-        maxTokens: 4000
-      })
+    let lastError = ''
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const retryPrefix = attempt > 1 ? `Previous attempt failed with error: ${lastError}. PLEASE ENSURE VALID JSON OUTPUT.\n\n` : ''
+        
+        const result = await chatCompletion(retryPrefix + fullPrompt, {
+          systemPrompt,
+          temperature: attempt === 1 ? 0.7 : 0.4,
+          maxTokens: 4000
+        })
 
-      console.log('[Generation] Raw LLM Response:', result)
-      
-      // Try to parse the JSON response
-      const jsonMatch = result.match(/\{[\s\S]*\}/)
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0])
-        console.log('[Generation] Parsed Result:', parsed)
-        return { success: true, result: parsed }
+        let jsonStr = result.trim()
+        
+        if (jsonStr.includes('```')) {
+          const match = jsonStr.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
+          if (match) jsonStr = match[1]
+        }
+        
+        const start = jsonStr.indexOf('{')
+        const end = jsonStr.lastIndexOf('}')
+        
+        if (start !== -1 && end !== -1) {
+          jsonStr = jsonStr.substring(start, end + 1)
+          
+          try {
+            const parsed = JSON.parse(jsonStr)
+            return { success: true, result: parsed }
+          } catch (e) {
+            try {
+              const escaped = jsonStr.replace(/[\u0000-\u001F\u007F-\u009F]/g, (c) => {
+                switch (c) {
+                  case '\n': return '\\n';
+                  case '\r': return '\\r';
+                  case '\t': return '\\t';
+                  default: return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4);
+                }
+              });
+              const parsed = JSON.parse(escaped)
+              return { success: true, result: parsed }
+            } catch (e2) {
+              lastError = String(e2)
+            }
+          }
+        } else {
+          lastError = 'No JSON object found in response'
+        }
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err)
       }
       
-      // If no JSON found, return the raw result
-      return { success: true, result: { text: result } }
-    } catch (err) {
-      console.error('Generation failed:', err)
-      return { success: false, error: err instanceof Error ? err.message : String(err) }
+      if (attempt < 3) {
+        await new Promise(resolve => setTimeout(resolve, 500))
+      }
     }
+
+    return { success: false, error: `Failed after 3 attempts. Last error: ${lastError}` }
   })
 
   ipcMain.handle('get-user-prompt', async () => {
@@ -136,8 +174,18 @@ Schema: { "text": "string", "icon": "emoji", "variant": "info|warning|success|er
     chart: `Generate chart data.
 Schema: { "type": "line|bar|pie|area", "data": { "labels": [], "datasets": [] }, "title": "string" }`,
 
-    custom: `Generate custom element.
-Schema: { "code": "string (React component code)", "props": {} }`
+    custom: `Generate a full React component for a custom element.
+RULES for 'code':
+1. DO NOT use JSX. Use React.createElement only.
+2. The code should define a component and then return it.
+3. Example:
+const MyComponent = (props) => {
+  return React.createElement('div', { className: 'p-4 bg-neutral-800' }, 'Hello ' + props.name);
+};
+return MyComponent;
+4. You have access to: React, useState, useEffect, useMemo, useCallback, useRef.
+5. Use Morph's design system colors (var(--primary), var(--surface), etc.) and Inter font.
+Schema: { "code": "string", "props": {} }`
   }
 
   return schemas[elementType] || `Generate content for ${elementType} element.`

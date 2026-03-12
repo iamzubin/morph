@@ -319,6 +319,13 @@ const result = await script.runInContext(vmContext, { timeout: SCRIPT_TIMEOUT })
 - Dark mode: `prose-invert`
 - Custom colors: Use Tailwind's neutral palette
 
+### 4.6 Generation & Validation
+- Custom components are transpiled via Babel at runtime to support JSX.
+- Components must be returned from the code string (e.g., `const MyComp = ...; return MyComp;`).
+- Validation logic in `src/renderer/features/elements/generator/validator.ts` performs dry-runs to ensure components are valid before insertion.
+- The editor performs up to 2 auto-retries if generated code fails validation, passing the error back to the LLM.
+- CSP in `src/main/index.ts` allows `unsafe-eval` and `https://unpkg.com` for Babel.
+
 ---
 
 ## 5. Common Pitfalls

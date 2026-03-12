@@ -40,10 +40,10 @@ export function InlineGeneration({ isOpen, onClose, onGenerate, position }: Inli
       <div className="fixed inset-0 z-40" onClick={onClose} />
       
       <div
-        className="fixed z-50 w-96 bg-neutral-800 border border-neutral-700 rounded-lg shadow-2xl overflow-hidden flex items-center p-2 gap-2"
+        className="fixed z-50 w-96 bg-[#1f1f1f] border border-neutral-700 rounded-lg shadow-2xl overflow-hidden flex items-center p-2 gap-2 transition-all duration-200 ease-out"
         style={{
-          top: Math.max(10, position.y),
-          left: Math.max(10, position.x)
+          top: Math.max(10, Math.min(window.innerHeight - 60, position.y)),
+          left: Math.max(10, Math.min(window.innerWidth - 400, position.x))
         }}
       >
         <div className="text-blue-400">

@@ -38,7 +38,7 @@ export interface Block {
   updated_at: number
 }
 
-export type BlockType =
+export type BlockType = string |
   | 'paragraph'
   | 'heading'
   | 'code'
@@ -53,6 +53,8 @@ export interface BlockContent {
   level?: number
   props?: Record<string, unknown>
   data?: unknown
+  content?: unknown
+  children?: unknown
 }
 
 // --- Elements (AI-Generated) ---
@@ -212,6 +214,8 @@ export interface MorphAPI {
   getUserPrompt: () => Promise<string>
   setUserPrompt: (prompt: string) => Promise<void>
 
+  proxyFetch: (url: string, options?: any) => Promise<{ success: boolean; data?: any; error?: string }>
+  
   // MCP
   getMCPServers: () => Promise<{ id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]>
   setMCPServers: (servers: { id: string; name: string; command: string; args: string[]; env?: Record<string, string> }[]) => Promise<void>

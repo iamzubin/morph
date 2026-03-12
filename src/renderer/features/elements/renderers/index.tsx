@@ -1,269 +1,92 @@
-import React from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { elementRegistry } from '../registry'
 import type { ElementProps } from '../registry'
 
-export function ParagraphRenderer(props: ElementProps) {
-  const { properties } = props
-  const text = (properties?.text as string) || ''
-  const alignment = (properties?.alignment as string) || 'left'
+import { validateComponentCode } from '../generator/validator'
 
-  return (
-    <p 
-      className="text-base text-neutral-100 mb-2"
-      style={{ textAlign: alignment as 'left' | 'center' | 'right' }}
-    >
-      {text || <span className="text-neutral-500">Empty paragraph</span>}
-    </p>
-  )
-}
+function LiveComponent({ code, props }: { code: string, props: any }) {
+  const [internalError, setInternalError] = useState<string | null>(null);
+  const [babelLoaded, setBabelLoaded] = useState(!!(window as any).Babel);
 
-export function HeadingRenderer(props: ElementProps) {
-  const { properties } = props
-  const text = (properties?.text as string) || ''
-  const level = (properties?.level as number) || 1
-
-  const sizeClasses: Record<number, string> = {
-    1: 'text-3xl font-bold',
-    2: 'text-2xl font-bold',
-    3: 'text-xl font-semibold',
-    4: 'text-lg font-semibold',
-    5: 'text-base font-medium',
-    6: 'text-sm font-medium'
-  }
-
-  return (
-    <div className={`${sizeClasses[level] || sizeClasses[1]} text-neutral-100 mb-3`}>
-      {text || <span className="text-neutral-500">Heading {level}</span>}
-    </div>
-  )
-}
-
-export function CodeRenderer(props: ElementProps) {
-  const { properties } = props
-  const code = (properties?.code as string) || ''
-  const language = (properties?.language as string) || ''
-
-  return (
-    <pre className="bg-neutral-800 rounded-lg p-4 mb-3 overflow-x-auto">
-      {language && (
-        <span className="text-xs text-neutral-500 mb-2 block">{language}</span>
-      )}
-      <code className="text-sm font-mono text-green-400">
-        {code || <span className="text-neutral-500">// Code here</span>}
-      </code>
-    </pre>
-  )
-}
-
-export function QuoteRenderer(props: ElementProps) {
-  const { properties } = props
-  const text = (properties?.text as string) || ''
-  const author = properties?.author as string | undefined
-
-  return (
-    <blockquote className="border-l-4 border-blue-500 pl-4 my-3 italic text-neutral-300">
-      <p className="mb-2">{text || <span className="text-neutral-500">Quote here...</span>}</p>
-      {author && <cite className="text-sm text-neutral-500">— {author}</cite>}
-    </blockquote>
-  )
-}
-
-export function ImageRenderer(props: ElementProps) {
-  const { properties } = props
-  const url = (properties?.url as string) || ''
-  const alt = (properties?.alt as string) || ''
-  const caption = properties?.caption as string | undefined
-
-  if (!url) {
-    return (
-      <div className="bg-neutral-800 rounded-lg h-48 flex items-center justify-center mb-3">
-        <span className="text-neutral-500">Add image URL</span>
-      </div>
-    )
-  }
-
-  return (
-    <figure className="my-3">
-      <img 
-        src={url} 
-        alt={alt} 
-        className="rounded-lg max-w-full"
-        onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-          e.currentTarget.style.display = 'none'
-        }}
-      />
-      {caption && (
-        <figcaption className="text-sm text-neutral-500 mt-2 text-center">
-          {caption}
-        </figcaption>
-      )}
-    </figure>
-  )
-}
-
-export function EmbedRenderer(props: ElementProps) {
-  const { properties } = props
-  const url = (properties?.url as string) || ''
-  const type = (properties?.type as string) || 'link'
-
-  if (!url) {
-    return (
-      <div className="bg-neutral-800 rounded-lg h-32 flex items-center justify-center mb-3">
-        <span className="text-neutral-500">Add embed URL</span>
-      </div>
-    )
-  }
-
-  // YouTube embed
-  if (type === 'youtube' || url.includes('youtube.com') || url.includes('youtu.be')) {
-    const videoId = url.includes('youtu.be') 
-      ? url.split('/').pop() 
-      : url.split('v=')[1]?.split('&')[0]
-    
-    if (videoId) {
-      return (
-        <div className="aspect-video mb-3">
-          <iframe
-            src={`https://www.youtube.com/embed/${videoId}`}
-            className="w-full h-full rounded-lg"
-            allowFullScreen
-            title="YouTube embed"
-          />
-        </div>
-      )
+  useEffect(() => {
+    if (!babelLoaded) {
+      const interval = setInterval(() => {
+        if ((window as any).Babel) {
+          setBabelLoaded(true);
+          clearInterval(interval);
+        }
+      }, 500);
+      return () => clearInterval(interval);
     }
-  }
+  }, [babelLoaded]);
 
-  // Generic link
-  return (
-    <a 
-      href={url} 
-      target="_blank" 
-      rel="noopener noreferrer"
-      className="text-blue-400 hover:underline block p-3 bg-neutral-800 rounded-lg mb-3"
-    >
-      {url}
-    </a>
-  )
-}
+  const Component = useMemo(() => {
+    if (!code) return null;
+    
+    setInternalError(null);
+    const validation = validateComponentCode(code);
+    
+    if (!validation.success) {
+      if (code.includes('<') && !babelLoaded) {
+         return null;
+      }
+      setInternalError(validation.error || 'Validation failed');
+      return null;
+    }
 
-export function ListRenderer(props: ElementProps) {
-  const { properties } = props
-  const items = (properties?.items as string[]) || []
-  const style = (properties?.style as string) || 'bullet'
+    try {
+      const factory = new Function('React', 'useState', 'useEffect', 'useMemo', 'useCallback', 'useRef', 'exports', validation.processedCode!);
+      const exports = {};
+      const result = factory(React, React.useState, React.useEffect, React.useMemo, React.useCallback, React.useRef, exports);
+      
+      const finalComponent = result || (exports as any).default;
+      
+      if (typeof finalComponent !== 'function' && !React.isValidElement(finalComponent)) {
+        throw new Error('Code did not return a valid React component or element');
+      }
+      
+      return typeof finalComponent === 'function' ? finalComponent : () => finalComponent;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[LiveComponent] Runtime Error:', msg);
+      setInternalError(msg);
+      return null;
+    }
+  }, [code, babelLoaded]);
 
-  return (
-    <ul className="list-none my-3 space-y-1">
-      {items.length === 0 ? (
-        <li className="text-neutral-500">Add items...</li>
-      ) : (
-        items.map((item, i) => (
-          <li key={i} className="flex items-start text-neutral-100">
-            {style === 'numbered' ? (
-              <span className="mr-2 text-neutral-500">{i + 1}.</span>
-            ) : style === 'checkbox' ? (
-              <input type="checkbox" className="mr-2" disabled />
-            ) : (
-              <span className="mr-2 text-blue-500">•</span>
-            )}
-            <span>{item}</span>
-          </li>
-        ))
-      )}
-    </ul>
-  )
-}
-
-export function DividerRenderer(props: ElementProps) {
-  const { properties } = props
-  const style = (properties?.style as string) || 'solid'
-
-  const styleClasses: Record<string, string> = {
-    solid: 'border-neutral-600',
-    dashed: 'border-neutral-600 border-dashed',
-    dotted: 'border-neutral-600 border-dotted'
-  }
-
-  return <hr className={`my-4 border-t ${styleClasses[style] || styleClasses.solid}`} />
-}
-
-export function TableRenderer(props: ElementProps) {
-  const { properties } = props
-  const headers = (properties?.headers as string[]) || []
-  const rows = (properties?.rows as string[][]) || []
-
-  if (headers.length === 0 && rows.length === 0) {
+  if (internalError) {
     return (
-      <div className="bg-neutral-800 rounded-lg p-4 mb-3">
-        <span className="text-neutral-500">Configure table...</span>
+      <div className="p-4 bg-red-900/20 border border-red-900/50 rounded text-red-400 text-xs">
+        <div className="font-bold mb-1">Component Error</div>
+        <div className="font-mono">{internalError}</div>
       </div>
-    )
+    );
   }
 
-  return (
-    <div className="overflow-x-auto my-3">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="bg-neutral-800">
-            {headers.map((header, i) => (
-              <th key={i} className="border border-neutral-700 px-3 py-2 text-left font-semibold">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>
-              {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="border border-neutral-700 px-3 py-2">
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-export function CalloutRenderer(props: ElementProps) {
-  const { properties } = props
-  const text = (properties?.text as string) || ''
-  const icon = (properties?.icon as string) || '💡'
-  const variant = (properties?.variant as string) || 'info'
-
-  const variantClasses: Record<string, string> = {
-    info: 'bg-blue-900/30 border-blue-500',
-    warning: 'bg-amber-900/30 border-amber-500',
-    success: 'bg-green-900/30 border-green-500',
-    error: 'bg-red-900/30 border-red-500'
+  if (!Component) {
+    if (code.includes('<') && !babelLoaded) {
+      return (
+        <div className="p-4 bg-neutral-800 rounded text-neutral-400 text-xs animate-pulse">
+          Loading transpiler...
+        </div>
+      );
+    }
+    return (
+      <div className="p-4 bg-neutral-800 rounded text-neutral-400 text-xs animate-pulse">
+        Compiling component...
+      </div>
+    );
   }
 
-  return (
-    <div className={`border-l-4 rounded-lg p-4 my-3 ${variantClasses[variant] || variantClasses.info}`}>
-      <span className="mr-2">{icon}</span>
-      <span className="text-neutral-100">
-        {text || <span className="text-neutral-500">Callout text...</span>}
-      </span>
-    </div>
-  )
-}
-
-export function ChartRenderer(props: ElementProps) {
-  const { properties } = props
-  const type = (properties?.type as string) || 'bar'
-  const title = (properties?.title as string) || ''
-
-  return (
-    <div className="bg-neutral-800 rounded-lg p-4 my-3">
-      {title && <h4 className="text-sm font-medium mb-2">{title}</h4>}
-      <div className="h-48 flex items-center justify-center text-neutral-500">
-        Chart: {type}
+  try {
+    return <Component {...props} />;
+  } catch (err) {
+    return (
+      <div className="p-4 bg-red-900/20 border border-red-900/50 rounded text-red-400 text-xs">
+        Runtime error: {err instanceof Error ? err.message : String(err)}
       </div>
-    </div>
-  )
+    );
+  }
 }
 
 export function CustomElementRenderer(props: ElementProps) {
@@ -273,23 +96,21 @@ export function CustomElementRenderer(props: ElementProps) {
 
   if (!code) {
     return (
-      <div className="bg-neutral-800 rounded-lg p-4 my-3">
-        <span className="text-neutral-500">Custom element - configure code</span>
+      <div className="bg-neutral-800 rounded-lg p-6 my-3 border border-neutral-700/50">
+        <div className="flex items-center gap-4 animate-pulse">
+           <div className="w-12 h-12 bg-neutral-700 rounded-lg" />
+           <div className="flex-1 space-y-2">
+              <div className="h-3 bg-neutral-700 rounded w-1/3" />
+              <div className="h-2 bg-neutral-700 rounded w-1/2" />
+           </div>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="bg-neutral-800 rounded-lg p-4 my-3">
-      <div className="text-xs text-neutral-500 mb-2">Custom Component</div>
-      <pre className="text-xs font-mono text-yellow-400 overflow-x-auto">
-        {code.slice(0, 200)}{code.length > 200 ? '...' : ''}
-      </pre>
-      {propsData && (
-        <div className="mt-2 text-xs">
-          Props: {JSON.stringify(propsData)}
-        </div>
-      )}
+    <div className="morph-live-component my-3">
+      <LiveComponent code={code} props={propsData || {}} />
     </div>
   )
 }
@@ -311,36 +132,39 @@ export function RSSRenderer(props: ElementProps) {
       setLoading(true)
       setError(null)
       try {
-        // Try rss2json first
-        const response = await fetch(
+        const response = await window.api.proxyFetch(
           `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}&count=${maxItems}`
         )
-        const data = await response.json()
-        if (data.status === 'ok' && data.items) {
-          setItems(data.items.map((item: any) => ({
-            title: item.title,
-            link: item.link,
-            pubDate: item.pubDate
-          })))
-        } else {
-          // Fallback: try direct fetch
-          const fallback = await fetch(url)
-          const text = await fallback.text()
-          // Simple XML parsing
-          const itemsMatch = text.match(/<item[^>]*>([\s\S]*?)<\/item>/g)
-          if (itemsMatch) {
-            const parsed = itemsMatch.slice(0, maxItems).map((itemXml: string) => {
-              const titleMatch = itemXml.match(/<title[^>]*><!\[CDATA\[(.*?)\]\]><\/title>|<title[^>]*>(.*?)<\/title>/)
-              const linkMatch = itemXml.match(/<link[^>]*>(.*?)<\/link>/)
-              return {
-                title: titleMatch ? (titleMatch[1] || titleMatch[2] || 'Untitled') : 'Untitled',
-                link: linkMatch ? linkMatch[1].trim() : ''
-              }
-            })
-            setItems(parsed)
+        if (response.success && response.data) {
+          const data = response.data
+          if (data.status === 'ok' && data.items) {
+            setItems(data.items.map((item: any) => ({
+              title: item.title,
+              link: item.link,
+              pubDate: item.pubDate
+            })))
           } else {
-            setError('Could not parse feed')
+             const fallback = await window.api.proxyFetch(url)
+             if (fallback.success && typeof fallback.data === 'string') {
+                const text = fallback.data
+                const itemsMatch = text.match(/<item[^>]*>([\s\S]*?)<\/item>/g)
+                if (itemsMatch) {
+                  const parsed = itemsMatch.slice(0, maxItems).map((itemXml: string) => {
+                    const titleMatch = itemXml.match(/<title[^>]*><!\[CDATA\[(.*?)\]\]><\/title>|<title[^>]*>(.*?)<\/title>/)
+                    const linkMatch = itemXml.match(/<link[^>]*>(.*?)<\/link>/)
+                    return {
+                      title: titleMatch ? (titleMatch[1] || titleMatch[2] || 'Untitled') : 'Untitled',
+                      link: linkMatch ? linkMatch[1].trim() : ''
+                    }
+                  })
+                  setItems(parsed)
+                } else {
+                  setError('Could not parse feed')
+                }
+             }
           }
+        } else {
+          setError(response.error || 'Failed to fetch')
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to fetch')
@@ -355,7 +179,7 @@ export function RSSRenderer(props: ElementProps) {
   if (!url) {
     return (
       <div className="bg-neutral-800 rounded-lg p-4 my-3">
-        <span className="text-neutral-500">Configure RSS feed URL</span>
+        <span className="text-neutral-50">Configure RSS feed URL</span>
       </div>
     )
   }
@@ -401,21 +225,25 @@ export function WeatherRenderer(props: ElementProps) {
       setLoading(true)
       setError(null)
       try {
-        const response = await fetch(
+        const response = await window.api.proxyFetch(
           `https://wttr.in/${encodeURIComponent(location)}?format=j1`
         )
-        const data = await response.json()
-        if (data.current_condition?.[0]) {
-          const c = data.current_condition[0]
-          setWeather({
-            temp: unit === 'fahrenheit' 
-              ? Math.round((parseInt(c.temp_C) * 9/5) + 32)
-              : parseInt(c.temp_C),
-            condition: c.weatherDesc?.[0]?.value || 'Unknown',
-            icon: c.weatherIconUrl?.[0]?.value || ''
-          })
+        if (response.success && response.data) {
+          const data = response.data
+          if (data.current_condition?.[0]) {
+            const c = data.current_condition[0]
+            setWeather({
+              temp: unit === 'fahrenheit' 
+                ? Math.round((parseInt(c.temp_C) * 9/5) + 32)
+                : parseInt(c.temp_C),
+              condition: c.weatherDesc?.[0]?.value || 'Unknown',
+              icon: c.weatherIconUrl?.[0]?.value || ''
+            })
+          } else {
+            setError('Location not found')
+          }
         } else {
-          setError('Location not found')
+          setError(response.error || 'Failed to fetch')
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to fetch')
@@ -430,7 +258,7 @@ export function WeatherRenderer(props: ElementProps) {
   if (!location) {
     return (
       <div className="bg-neutral-800 rounded-lg p-4 my-3">
-        <span className="text-neutral-500">Configure weather location</span>
+        <span className="text-neutral-50">Configure weather location</span>
       </div>
     )
   }
@@ -563,7 +391,267 @@ export function TimerRenderer(props: ElementProps) {
   )
 }
 
-import { useState, useEffect } from 'react'
+export function ParagraphRenderer(props: ElementProps) {
+  const { properties } = props
+  const text = (properties?.text as string) || ''
+  const alignment = (properties?.alignment as string) || 'left'
+
+  return (
+    <p 
+      className="text-base text-neutral-100 mb-2"
+      style={{ textAlign: alignment as 'left' | 'center' | 'right' }}
+    >
+      {text || <span className="text-neutral-500">Empty paragraph</span>}
+    </p>
+  )
+}
+
+export function HeadingRenderer(props: ElementProps) {
+  const { properties } = props
+  const text = (properties?.text as string) || ''
+  const level = (properties?.level as number) || 1
+
+  const sizeClasses: Record<number, string> = {
+    1: 'text-3xl font-bold',
+    2: 'text-2xl font-bold',
+    3: 'text-xl font-semibold',
+    4: 'text-lg font-semibold',
+    5: 'text-base font-medium',
+    6: 'text-sm font-medium'
+  }
+
+  return (
+    <div className={`${sizeClasses[level] || sizeClasses[1]} text-neutral-100 mb-3`}>
+      {text || <span className="text-neutral-500">Heading {level}</span>}
+    </div>
+  )
+}
+
+export function CodeRenderer(props: ElementProps) {
+  const { properties } = props
+  const code = (properties?.code as string) || ''
+  const language = (properties?.language as string) || ''
+
+  return (
+    <pre className="bg-neutral-800 rounded-lg p-4 mb-3 overflow-x-auto">
+      {language && (
+        <span className="text-xs text-neutral-500 mb-2 block">{language}</span>
+      )}
+      <code className="text-sm font-mono text-green-400">
+        {code || <span className="text-neutral-500">// Code here</span>}
+      </code>
+    </pre>
+  )
+}
+
+export function QuoteRenderer(props: ElementProps) {
+  const { properties } = props
+  const text = (properties?.text as string) || ''
+  const author = properties?.author as string | undefined
+
+  return (
+    <blockquote className="border-l-4 border-blue-500 pl-4 my-3 italic text-neutral-300">
+      <p className="mb-2">{text || <span className="text-neutral-500">Quote here...</span>}</p>
+      {author && <cite className="text-sm text-neutral-500">— {author}</cite>}
+    </blockquote>
+  )
+}
+
+export function ImageRenderer(props: ElementProps) {
+  const { properties } = props
+  const url = (properties?.url as string) || ''
+  const alt = (properties?.alt as string) || ''
+  const caption = properties?.caption as string | undefined
+
+  if (!url) {
+    return (
+      <div className="bg-neutral-800 rounded-lg h-48 flex items-center justify-center mb-3">
+        <span className="text-neutral-50">Add image URL</span>
+      </div>
+    )
+  }
+
+  return (
+    <figure className="my-3">
+      <img 
+        src={url} 
+        alt={alt} 
+        className="rounded-lg max-w-full"
+        onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+          e.currentTarget.style.display = 'none'
+        }}
+      />
+      {caption && (
+        <figcaption className="text-sm text-neutral-500 mt-2 text-center">
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  )
+}
+
+export function EmbedRenderer(props: ElementProps) {
+  const { properties } = props
+  const url = (properties?.url as string) || ''
+  const type = (properties?.type as string) || 'link'
+
+  if (!url) {
+    return (
+      <div className="bg-neutral-800 rounded-lg h-32 flex items-center justify-center mb-3">
+        <span className="text-neutral-50">Add embed URL</span>
+      </div>
+    )
+  }
+
+  if (type === 'youtube' || url.includes('youtube.com') || url.includes('youtu.be')) {
+    const videoId = url.includes('youtu.be') 
+      ? url.split('/').pop() 
+      : url.split('v=')[1]?.split('&')[0]
+    
+    if (videoId) {
+      return (
+        <div className="aspect-video mb-3">
+          <iframe
+            src={`https://www.youtube.com/embed/${videoId}`}
+            className="w-full h-full rounded-lg"
+            allowFullScreen
+            title="YouTube embed"
+          />
+        </div>
+      )
+    }
+  }
+
+  return (
+    <a 
+      href={url} 
+      target="_blank" 
+      rel="noopener noreferrer"
+      className="text-blue-400 hover:underline block p-3 bg-neutral-800 rounded-lg mb-3"
+    >
+      {url}
+    </a>
+  )
+}
+
+export function ListRenderer(props: ElementProps) {
+  const { properties } = props
+  const items = (properties?.items as string[]) || []
+  const style = (properties?.style as string) || 'bullet'
+
+  return (
+    <ul className="list-none my-3 space-y-1">
+      {items.length === 0 ? (
+        <li className="text-neutral-500">Add items...</li>
+      ) : (
+        items.map((item, i) => (
+          <li key={i} className="flex items-start text-neutral-100">
+            {style === 'numbered' ? (
+              <span className="mr-2 text-neutral-500">{i + 1}.</span>
+            ) : style === 'checkbox' ? (
+              <input type="checkbox" className="mr-2" disabled />
+            ) : (
+              <span className="mr-2 text-blue-500">•</span>
+            )}
+            <span>{item}</span>
+          </li>
+        ))
+      )}
+    </ul>
+  )
+}
+
+export function DividerRenderer(props: ElementProps) {
+  const { properties } = props
+  const style = (properties?.style as string) || 'solid'
+
+  const styleClasses: Record<string, string> = {
+    solid: 'border-neutral-600',
+    dashed: 'border-neutral-600 border-dashed',
+    dotted: 'border-neutral-600 border-dotted'
+  }
+
+  return <hr className={`my-4 border-t ${styleClasses[style] || styleClasses.solid}`} />
+}
+
+export function TableRenderer(props: ElementProps) {
+  const { properties } = props
+  const headers = (properties?.headers as string[]) || []
+  const rows = (properties?.rows as string[][]) || []
+
+  if (headers.length === 0 && rows.length === 0) {
+    return (
+      <div className="bg-neutral-800 rounded-lg p-4 mb-3">
+        <span className="text-neutral-50">Configure table...</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-x-auto my-3">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr className="bg-neutral-800">
+            {headers.map((header, i) => (
+              <th key={i} className="border border-neutral-700 px-3 py-2 text-left font-semibold">
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {row.map((cell, cellIndex) => (
+                <td key={cellIndex} className="border border-neutral-700 px-3 py-2">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function CalloutRenderer(props: ElementProps) {
+  const { properties } = props
+  const text = (properties?.text as string) || ''
+  const icon = (properties?.icon as string) || '💡'
+  const variant = (properties?.variant as string) || 'info'
+
+  const variantClasses: Record<string, string> = {
+    info: 'bg-blue-900/30 border-blue-500',
+    warning: 'bg-amber-900/30 border-amber-500',
+    success: 'bg-green-900/30 border-green-500',
+    error: 'bg-red-900/30 border-red-500'
+  }
+
+  return (
+    <div className={`border-l-4 rounded-lg p-4 my-3 ${variantClasses[variant] || variantClasses.info}`}>
+      <span className="mr-2">{icon}</span>
+      <span className="text-neutral-100">
+        {text || <span className="text-neutral-500">Callout text...</span>}
+      </span>
+    </div>
+  )
+}
+
+export function ChartRenderer(props: ElementProps) {
+  const { properties } = props
+  const type = (properties?.type as string) || 'bar'
+  const title = (properties?.title as string) || ''
+
+  return (
+    <div className="bg-neutral-800 rounded-lg p-4 my-3 text-neutral-100">
+      {title && <h4 className="text-sm font-medium mb-2">{title}</h4>}
+      <div className="h-48 flex items-center justify-center text-neutral-500">
+        Chart: {type}
+      </div>
+    </div>
+  )
+}
 
 // Register all built-in renderers
 elementRegistry.register({

@@ -9,7 +9,7 @@ interface EditorState {
 interface EditorActions {
   markDirty: () => void
   markSaved: () => void
-  save: (documentId: string, html: string) => Promise<void>
+  save: (documentId: string, data: any[]) => Promise<void>
 }
 
 let saveTimeout: ReturnType<typeof setTimeout> | null = null
@@ -27,7 +27,7 @@ export const useEditorStore = create<EditorState & EditorActions>((set, get) => 
     set({ isDirty: false, lastSaved: Date.now(), isSaving: false })
   },
 
-  save: async (documentId: string, html: string) => {
+  save: async (documentId: string, data: any[]) => {
     // Debounce: cancel any pending save
     if (saveTimeout) {
       clearTimeout(saveTimeout)
@@ -36,20 +36,15 @@ export const useEditorStore = create<EditorState & EditorActions>((set, get) => 
     saveTimeout = setTimeout(async () => {
       set({ isSaving: true })
       try {
-        // Convert HTML to a single paragraph block for storage
-        // A full implementation would parse TipTap JSON, but for now
-        // we store as a single block with the HTML content
-        const blocks = [
-          {
-            id: `${documentId}-content`,
-            document_id: documentId,
-            type: 'paragraph' as const,
-            content: { text: html },
-            order_index: 0,
-            created_at: Math.floor(Date.now() / 1000),
-            updated_at: Math.floor(Date.now() / 1000)
-          }
-        ]
+        const blocks = data.map((b, i) => ({
+          id: b.id,
+          document_id: documentId,
+          type: b.type,
+          content: { props: b.props, content: b.content, children: b.children },
+          order_index: i,
+          created_at: Math.floor(Date.now() / 1000),
+          updated_at: Math.floor(Date.now() / 1000)
+        }))
         await window.api.saveBlocks(documentId, blocks)
         get().markSaved()
       } catch (err) {

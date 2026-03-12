@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell, session } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import { initDatabase, closeDatabase } from './database/connection'
@@ -30,6 +30,24 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: false
     }
+  })
+
+  // Set up CSP to allow eval for custom components and connect for RSS/Weather
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [
+          "default-src 'self'; " +
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; " +
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
+          "font-src 'self' https://fonts.gstatic.com; " +
+          "img-src 'self' data: https:; " +
+          "connect-src 'self' https://api.rss2json.com https://wttr.in https://*.theverge.com http://localhost:* ws://localhost:*; " +
+          "frame-src 'self' https://www.youtube.com;"
+        ]
+      }
+    })
   })
 
   console.log('[Main] BrowserWindow created, ID:', mainWindow.id)
@@ -76,7 +94,7 @@ function createWindow(): void {
 
   // Open DevTools in development mode
   if (is.dev) {
-    mainWindow.webContents.openDevTools()
+    // mainWindow.webContents.openDevTools()
   }
 }
 

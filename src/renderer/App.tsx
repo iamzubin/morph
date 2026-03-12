@@ -76,10 +76,10 @@ function AppContent() {
   })
 
   const handleEditorUpdate = useCallback(
-    (html: string) => {
-      setEditorContent(html)
+    (data: any[]) => {
+      setEditorContent(JSON.stringify(data))
       if (currentDocument) {
-        save(currentDocument.id, html)
+        save(currentDocument.id, data)
       }
     },
     [currentDocument, save]
@@ -164,27 +164,55 @@ function AppContent() {
             onClose={() => setShowSettings(false)}
           />
         ) : currentDocument ? (
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-700 bg-neutral-800">
-              <h1 className="text-sm font-medium text-neutral-200 truncate">
-                {currentDocument.title}
-              </h1>
-              <div className="flex items-center gap-2">
-                <SaveIndicator />
-                <button
-                  onClick={() => setShowTimeline(true)}
-                  className="p-1.5 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700 rounded transition-colors"
-                  title="Version History"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                </button>
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex items-center justify-between px-6 py-2 border-b border-neutral-800/50 bg-[#171717] z-10">
+                <h1 className="text-xs font-bold text-neutral-500 uppercase tracking-widest truncate">
+                  {currentDocument.title}
+                </h1>
+                <div className="flex items-center gap-3">
+                  <SaveIndicator />
+                  <button
+                    onClick={() => setShowTimeline(true)}
+                    className="p-1 text-neutral-500 hover:text-neutral-200 transition-colors"
+                    title="Version History"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-            </div>
-            <Editor
-              content={currentDocument.blocks?.[0]?.content?.text || ''}
+              <Editor
+                initialBlocks={currentDocument.blocks?.map(b => {
+                let bnBlock: any = null;
+                
+                if (typeof b.content === 'string') {
+                   try {
+                     bnBlock = JSON.parse(b.content);
+                   } catch (e) {
+                     bnBlock = {
+                       type: 'paragraph',
+                       content: [{ type: 'text', text: b.content, styles: {} }]
+                     };
+                   }
+                } else if (b.content && typeof b.content === 'object') {
+                   bnBlock = b.content;
+                }
+
+                const blockType = bnBlock?.type || b.type || 'paragraph';
+                const finalType = ['paragraph', 'heading', 'bulletListItem', 'numberedListItem', 'checkListItem', 'image', 'audio', 'video', 'file', 'table', 'codeBlock', 'quote', 'divider', 'timer', 'clock', 'weather', 'rss', 'custom_element'].includes(blockType) 
+                  ? blockType 
+                  : 'paragraph';
+
+                return {
+                  id: b.id,
+                  type: finalType,
+                  props: bnBlock?.props || {},
+                  content: bnBlock?.content || (finalType === 'paragraph' ? [{ type: 'text', text: '', styles: {} }] : undefined),
+                  children: bnBlock?.children || []
+                };
+              })}
               onUpdate={handleEditorUpdate}
               key={currentDocument.id}
               documentId={currentDocument.id}
